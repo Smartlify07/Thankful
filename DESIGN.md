@@ -1,0 +1,110 @@
+# Thankful — DESIGN.md
+
+Source of truth for visual direction. Locked at **Checkpoint 1** on 2026-12-16.
+Reference: `../design/directions.html` (Direction **B · Paper Arcade**), screenshots in `../design/shots/`.
+
+## Contract
+
+```
+Product:      A PWA + web app where you write a thank-you note directly on paper and send it as a link or an offline HTML gift box.
+Character:    joyful · bold · shareable
+World:        A sunlit craft table — cobalt cutting mat, taped sketchbook page, butter-yellow toy mystery box, die-cut stickers.
+Lingual:      Playful portfolio / toy-box (chosen direction B "Paper Arcade").
+Rich moment:  The gift box + sticker burst on open — the one place colour and motion go loud.
+Motion:       Bouncy spring (cubic-bezier(.34,1.56,.64,1)); UI 200–300ms; box hop 620ms; crumple ~700ms with two bounces; one confetti pop on send; reduced-motion = instant/fade.
+Avoid:        soft blurry shadows, glassmorphism, muted pastel-only palettes, purple gradients, tiny low-contrast grey text, labelled form fields/wizards, dark-by-default.
+```
+
+**0→1 sentence:** Done when a visitor writes a thank-you note directly on the paper, seals & sends it, and the recipient — via share link or offline `.html` file — sees the butter-yellow 3D mystery box with stickers and "To [Name]" behind it, clicks it open and reads the sheet.
+
+## Direction B evidence
+
+- Three directions presented side-by-side at `../design/directions.html` (interactive: tap boxes, type on papers, pick buttons).
+- Screenshots: `../design/shots/directions-1440-full.png` (1440), `../design/shots/directions-390-full.png` (390, no horizontal overflow: scrollWidth 390 = innerWidth 390).
+- User picked **B · Paper Arcade** on 2026-12-16.
+
+## Palette (tokens in `src/styles.css`)
+
+| Token | Hex | Use |
+|---|---|---|
+| `--background` | `#FFF7E8` | App canvas (warm paper-white) |
+| `--card` / `--paper` | `#FFFDF6` | Sheets, panels, tape cards |
+| `--foreground` / `--ink` | `#17141C` | Text, 2px outlines, hard shadows |
+| `--primary` / `--cobalt` | `#2F55E8` | Primary actions, desk stage, links, focus ring |
+| `--secondary` / `--accent` / `--butter` | `#FFD34E` | Highlight tape, box body, selection |
+| `--destructive` / `--coral` | `#FF5A4A` | Destructive, ribbon, energy accent |
+| `--success` / `--mint` | `#74E0B5` | Success / opened status, sticker fill |
+| `--info` / `--sky` | `#62C8FF` | Info, sticker fill |
+| `--muted` | `#F4E9D4` | Recessed cream surfaces |
+| `--muted-foreground` | `#6D6659` | Secondary text (min 4.5:1 on cream) |
+| `--border` / `--input` | `#17141C` | 2px ink borders on controls/sheets |
+| `--ring` | `#2F55E8` | Focus ring |
+
+Playful exception to "one accent": the palette is a toy-box sticker set. Rules: **cobalt** owns actions/links/focus, **butter** is the stage/sheet highlight, **coral** is for destroy/energy, **mint/sky** are sticker/status colours only. Never colour body text with accents.
+
+## Typography
+
+| Role | Family | Weight / size |
+|---|---|---|
+| Display | **Bricolage Grotesque Variable** | 800, tight tracking `-0.045em`; hero 40–64px, headings 28–40px |
+| Body / UI | **Space Grotesk Variable** | 400–600; body 16px/1.6, UI 14–15px, meta 12–13px |
+| Handwritten accents | **Caveat** | 600–700; signatures, "to/from" on paper, small margin notes |
+| Mono (rare, stamps/labels) | system monospace | 10–11px, `tracking-[0.14em]`, uppercase for technical stamps only |
+
+Fonts are self-hosted through `@fontsource` (PWA/offline safe) — never a CDN inside the gift runtime. The offline gift `.html` embeds only the subset it needs as base64 or falls back to the serif/sans stacks with `font-family` stack values.
+
+## Surfaces & shape
+
+- **Sheet of paper:** `--paper` bg, `2px solid var(--ink)` border, radius `10px`, hard shadow `7px 7px 0 var(--ink)`, rotated `0.7deg`, ruled lines `repeating-linear-gradient` cobalt 14% alpha, butter washi-tape strip at top centre.
+- **Controls:** height 44–48px, radius `12px`, `2px solid var(--ink)`, hard shadow `4px 4px 0 var(--ink)`; press = `translate(2px,2px)` + shadow `2px 2px 0`.
+- **Stickers:** die-cut feel — round/shape cutouts with `3px` ink stroke, hard shadow `2.5px 3px 0 var(--ink)`, rotated −18°…+20°.
+- **Hard shadows only.** No blurred drop shadows on UI (the only soft light is inside the 3D gift stage).
+- **Radius scale:** sm 6px · md 8px · lg 10px · xl 12px · 2xl 16px · pill 999px.
+- **Spacing:** 4px base grid; screen gutters 20px mobile / 32px desktop; max content width 1200px.
+- **Light only** for Milestone 1 (the world is a sunlit craft table). No dark theme; recorded in decisions.
+
+## Component signatures (shadcn radix-nova base + custom wrappers)
+
+- Buttons: `default` = ink fill, paper text, coral hard shadow; `primary` = cobalt fill, paper text, ink hard shadow; `secondary` = butter fill, ink text, ink hard shadow; `outline` = paper fill, ink border, ink hard shadow; `destructive` = coral fill, paper text, ink shadow. Height 48px, Space Grotesk 600, radius 12px.
+- Inputs/textareas (when unavoidable): paper fill, 2px ink border, radius 10px, cobalt focus ring. **The composer uses none of these** — it is a paper sheet.
+- Dialogs/sheets: paper surface, 2px ink border, radius 16px, hard shadow `7px 7px 0 ink`, entrance 240ms with bounce ease.
+- Toasts: ink card, paper text, coral/butter accent icon, radius 12px, bottom-right, slide with bounce.
+- Status pills: one shared component (`Draft`, `Sealed`, `Opened`) — 12px Space Grotesk 600, 2px ink border, mint for opened, butter for sealed, paper for draft.
+
+## The paper editor (no forms)
+
+- One borderless `textarea` overlaid on the sheet; caret cobalt; no visible input box, no label above it, no wizard.
+- "To ___," renders as editable inline line at top in Bricolage 800 cobalt; body in Space Grotesk 500 ink; signature line in Caveat coral.
+- Type directly into the sheet — tapping anywhere on paper focuses the caret at the end.
+- Soft character budget ~2,000; autosaves as draft to IndexedDB.
+
+## The gift box (recipient moment)
+
+- Stage: cobalt backdrop with dotted grid; giant `To [Name]` in Bricolage 800 cream at ~28% opacity with 4px hard ink text-shadow behind the box.
+- Box: butter-yellow cube (`#FFD34E` front, `#FFE16B` top, `#F0A91F` right, `#C98912` bottom), coral ribbon with ink outline, 2px ink edge on every face, radius 6px.
+- Stickers float around: full palette (coral, mint, sky, butter) die-cut SVGs — smiley, bolt, heart, flower, star, leaf; slightly rotated. On open they pop outward with spring.
+- Open: box hops (620ms bounce), lid springs off, sheet rises + unfolds (480ms), confetti pop (one burst, no loop). Reduced-motion: crossfade to the open sheet.
+
+## Motion values
+
+| Token | Value | Use |
+|---|---|---|
+| micro | 200ms ease-out | hover, focus, press |
+| enter | 240ms `cubic-bezier(.34,1.56,.64,1)` | dialogs, toasts, panels |
+| exit | 160ms ease-in | dismissals |
+| bounce | `cubic-bezier(.34,1.56,.64,1)` | box hop, lid, sticker pop |
+| boxHop | 620ms bounce | tapping the gift box |
+| sheetUnfold | 480ms ease-out | paper rising out of the box |
+| crumple | 700ms cubic-bezier(.55,0,.35,1) + 2 bounces | delete sheet → bin |
+| undoWindow | 8000ms | undo toast after crumple |
+
+## Copy
+
+Plain, warm, specific. Sentence case for UI. Allowed exclamations only on celebration moments ("Sealed!"). No emoji labels in chrome (stickers are SVG art, not emoji). Error copy names the next action ("Couldn't seal that — check your connection and try again.").
+
+## Decision log (append-only)
+
+- **2026-12-16 · Checkpoint 1** — User chose Direction B · Paper Arcade from three presented directions. Locked palette, type (Bricolage Grotesque / Space Grotesk / Caveat), hard-shadow surface language, box/sticker style, motion values.
+- **2026-12-16 · shadcn base** — components.json stays `radix-nova` (scaffold default) with Paper Arcade tokens overriding the neutral theme; direction reference page used Maia/Lyra-style playfulness. Deviation recorded: base style ≠ Maia because the CLI preset was `nova`; tokens make it Paper Arcade.
+- **2026-12-16 · Light only** — M1 ships light theme only (sunlit craft table). Revisit dark ("night desk") after launch.
+- **2026-12-16 · Playful multi-colour accents** — sticker palette (butter/coral/mint/sky) is allowed as decoration; cobalt remains the single action/focus accent.
