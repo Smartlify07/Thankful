@@ -1,0 +1,11 @@
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+src/routeTree.gen.ts
+.output
+dist
+.nitro
+.tanstack
+test-results
+playwright-report
+coverage
