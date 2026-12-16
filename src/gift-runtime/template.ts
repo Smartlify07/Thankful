@@ -1,0 +1,161 @@
+import type { GiftPayload, ResolvedGiftDesign, StickerId } from './types'
+import { MAX_STICKERS } from './types'
+import { renderStickerSvg } from './stickers'
+
+/** Escapes a value for use in HTML text and double-quoted attributes. */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * Serialises the payload for an inline `<script type="application/json">`.
+ * `<`, `>`, `&` and the JS line separators are unicode-escaped so the JSON can
+ * never close the script tag or inject markup, while `JSON.parse` still
+ * round-trips to the exact original value.
+ */
+export function serializePayload(payload: unknown): string {
+  const json = JSON.stringify(payload ?? {}) || '{}'
+  return json
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+}
+
+/**
+ * Splits a note body into lines. CRLF/CR are normalised to LF; leading and
+ * trailing blank lines are dropped, inner blank lines are kept as spacers.
+ */
+export function bodyToLines(body: unknown): Array<string> {
+  const normalized = (typeof body === 'string' ? body : '').replace(
+    /\r\n?/g,
+    '\n',
+  )
+  const lines = normalized.split('\n')
+  while (lines.length > 0 && lines[0].trim() === '') lines.shift()
+  while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop()
+  return lines
+}
+
+/**
+ * Renders a note body as paragraph elements: each newline-separated line is a
+ * `<p class="sheet-p">`, blank lines become spacer paragraphs. Every line is
+ * HTML-escaped; spaces are preserved in CSS with `white-space: pre-wrap`.
+ */
+export function renderBodyHtml(body: string): string {
+  return bodyToLines(body)
+    .map((line) =>
+      line.trim() === ''
+        ? '<p class="sheet-gap" aria-hidden="true"></p>'
+        : `<p class="sheet-p">${escapeHtml(line)}</p>`,
+    )
+    .join('\n          ')
+}
+
+/** Sticker positions around the box: eight slots, each with its own home. */
+export function renderStickersHtml(stickers: ReadonlyArray<StickerId>): string {
+  return stickers
+    .slice(0, MAX_STICKERS)
+    .map((id, index) => {
+      const slot = index + 1
+      return (
+        `<span class="sticker s${slot}"><span class="sticker-in">` +
+        renderStickerSvg(id) +
+        '</span></span>'
+      )
+    })
+    .join('\n        ')
+}
+
+function renderBoxHtml(): string {
+  return (
+    '<span class="box-ground" aria-hidden="true"></span>' +
+    '<span class="box-tilt" aria-hidden="true">' +
+    '<span class="box">' +
+    '<span class="face face-back"></span>' +
+    '<span class="face face-left"></span>' +
+    '<span class="face face-right"></span>' +
+    '<span class="face face-bottom"><span class="ribbon-v"></span></span>' +
+    '<span class="face face-front"><span class="ribbon-v"></span></span>' +
+    '<span class="face face-inside"></span>' +
+    '<span class="lid">' +
+    '<span class="face face-top">' +
+    '<span class="ribbon-h"></span><span class="ribbon-v"></span>' +
+    '<svg class="bow-svg" viewBox="0 0 64 40" aria-hidden="true" focusable="false">' +
+    '<path d="M32 20C24 4 4 6 8 20c-4 14 16 16 24 0z" fill="#FF5A4A" stroke="#17141C" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M32 20c8-16 28-14 24 0 4 14-16 16-24 0z" fill="#FF5A4A" stroke="#17141C" stroke-width="3" stroke-linejoin="round"/>' +
+    '<circle cx="32" cy="20" r="6" fill="#FF5A4A" stroke="#17141C" stroke-width="3"/>' +
+    '</svg>' +
+    '</span>' +
+    '</span>' +
+    '</span>' +
+    '</span>'
+  )
+}
+
+function renderStageHtml(
+  payload: GiftPayload,
+  design: ResolvedGiftDesign,
+): string {
+  const name = escapeHtml(payload.recipientName)
+  return (
+    '<div class="stage" id="gift-stage">\n' +
+    `  <div class="to-name" aria-hidden="true"><span class="to-name-text">To ${name}</span></div>\n` +
+    `  <div class="stickers" aria-hidden="true">\n        ${renderStickersHtml(design.stickers)}\n  </div>\n` +
+    `  <button class="box-btn" id="gift-box" type="button" aria-label="Open your gift for ${name}">${renderBoxHtml()}</button>\n` +
+    '  <p class="hint" aria-hidden="true">Tap the box</p>\n' +
+    '</div>'
+  )
+}
+
+export function renderSheetHtml(
+  payload: GiftPayload,
+  design: ResolvedGiftDesign,
+): string {
+  const name = escapeHtml(payload.recipientName)
+  const sender = payload.senderName.trim()
+  const tape =
+    design.sheet === 'taped'
+      ? '\n      <span class="sheet-tape" aria-hidden="true"></span>'
+      : ''
+  const signature =
+    sender.length > 0
+      ? `\n        <p class="sheet-sign">— ${escapeHtml(sender)}</p>`
+      : ''
+  const bodyHtml = renderBodyHtml(payload.body)
+
+  return (
+    '<section class="sheet-wrap" id="gift-sheet-wrap" aria-hidden="true" inert>\n' +
+    '  <div class="sheet-rise">\n' +
+    `    <div class="sheet-holder">${tape}\n` +
+    `      <article class="sheet" id="gift-sheet" data-sheet="${design.sheet}" tabindex="-1">\n` +
+    `        <h1 class="sheet-to">To ${name},</h1>\n` +
+    `        <div class="sheet-body">\n          ${bodyHtml}\n        </div>${signature}\n` +
+    '        <p class="sheet-footer">Sent with Thankful</p>\n' +
+    '      </article>\n' +
+    '    </div>\n' +
+    '    <button class="close-btn" id="gift-close" type="button">Close</button>\n' +
+    '  </div>\n' +
+    '</section>'
+  )
+}
+
+/** Full scene markup that lives inside `<div class="gift" id="gift">`. */
+export function renderSceneHtml(
+  payload: GiftPayload,
+  design: ResolvedGiftDesign,
+): string {
+  return (
+    renderStageHtml(payload, design) +
+    '\n' +
+    renderSheetHtml(payload, design) +
+    '\n' +
+    '<div class="confetti" id="gift-confetti" aria-hidden="true"></div>'
+  )
+}

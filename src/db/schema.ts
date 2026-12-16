@@ -7,6 +7,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { GiftDesign } from '../lib/contracts'
 
 export const messages = pgTable(
   'messages',
@@ -16,10 +17,10 @@ export const messages = pgTable(
     recipientName: text('recipient_name').notNull(),
     senderName: text('sender_name').notNull(),
     body: text('body').notNull(),
-    design: jsonb('design')
-      .$type<Record<string, unknown>>()
-      .notNull()
-      .default({}),
+    design: jsonb('design').$type<GiftDesign>().notNull().default({
+      sheet: 'classic',
+      stickers: [],
+    }),
     ownerKeyHash: text('owner_key_hash').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
@@ -32,7 +33,13 @@ export const messages = pgTable(
     openCount: integer('open_count').notNull().default(0),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
-  (table) => [index('messages_owner_key_hash_idx').on(table.ownerKeyHash)],
+  (table) => [
+    index('messages_owner_key_hash_idx').on(table.ownerKeyHash),
+    index('messages_owner_key_hash_created_at_idx').on(
+      table.ownerKeyHash,
+      table.createdAt,
+    ),
+  ],
 )
 
 export const messageEvents = pgTable(
@@ -53,3 +60,5 @@ export const messageEvents = pgTable(
 
 export type Message = typeof messages.$inferSelect
 export type NewMessage = typeof messages.$inferInsert
+export type MessageEvent = typeof messageEvents.$inferSelect
+export type NewMessageEvent = typeof messageEvents.$inferInsert

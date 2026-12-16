@@ -1,12 +1,22 @@
-import { useEffect } from 'react'
+import { PwaOfflineToast } from '@/components/pwa/pwa-offline-toast'
+import { PwaUpdateToast } from '@/components/pwa/pwa-update-toast'
+import { usePwa } from '@/hooks/use-pwa'
 
 export function PwaRegistrar() {
-  useEffect(() => {
-    if (!('serviceWorker' in navigator)) return
-    void import('virtual:pwa-register').then(({ registerSW }) => {
-      registerSW({ immediate: true })
-    })
-  }, [])
+  const { needRefresh, offlineReady, reload, dismissUpdate, dismissOffline } =
+    usePwa()
 
-  return null
+  return (
+    <>
+      <PwaUpdateToast
+        open={needRefresh}
+        onReload={reload}
+        onDismiss={dismissUpdate}
+      />
+      <PwaOfflineToast
+        open={offlineReady && !needRefresh}
+        onDismiss={dismissOffline}
+      />
+    </>
+  )
 }

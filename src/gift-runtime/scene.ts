@@ -1,0 +1,266 @@
+import './scene.css'
+
+/**
+ * Thankful gift runtime — interaction controller.
+ *
+ * The scene markup is server-rendered by renderGiftHtml(); this script only
+ * wires the open/close choreography: pointer tilt, box hop, lid spring,
+ * one-shot confetti pop, sheet reveal + focus, and the reduced-motion branch.
+ * No network access, no dependencies.
+ */
+
+const OPEN_DELAY_MS = 620
+const CLOSE_DELAY_MS = 260
+const CONFETTI_COUNT = 18
+const CONFETTI_COLORS = [
+  '#FF5A4A',
+  '#FFD34E',
+  '#74E0B5',
+  '#62C8FF',
+  '#FFF7E8',
+  '#FFE16B',
+]
+
+type GiftState = 'closed' | 'opening' | 'open' | 'closing'
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+function boot(): void {
+  const root = document.getElementById('gift')
+  const stage = document.getElementById('gift-stage')
+  const boxBtn = document.getElementById('gift-box')
+  const sheetWrap = document.getElementById('gift-sheet-wrap')
+  const sheet = document.getElementById('gift-sheet')
+  const closeBtn = document.getElementById('gift-close')
+  const confettiLayer = document.getElementById('gift-confetti')
+
+  if (
+    !(root instanceof HTMLElement) ||
+    !(stage instanceof HTMLElement) ||
+    !(boxBtn instanceof HTMLButtonElement) ||
+    !(sheetWrap instanceof HTMLElement) ||
+    !(sheet instanceof HTMLElement) ||
+    !(closeBtn instanceof HTMLButtonElement) ||
+    !(confettiLayer instanceof HTMLElement)
+  ) {
+    return
+  }
+
+  // Local aliases keep the non-null element types inside the closures below.
+  const giftRoot: HTMLElement = root
+  const stageEl: HTMLElement = stage
+  const boxEl: HTMLButtonElement = boxBtn
+  const sheetWrapEl: HTMLElement = sheetWrap
+  const sheetEl: HTMLElement = sheet
+  const closeEl: HTMLButtonElement = closeBtn
+  const confettiEl: HTMLElement = confettiLayer
+
+  const motionQuery =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null
+  const reducedMotion = (): boolean =>
+    motionQuery !== null && motionQuery.matches
+
+  let state: GiftState = 'closed'
+  const timers = new Set<number>()
+
+  function later(callback: () => void, delay: number): void {
+    const id = window.setTimeout(() => {
+      timers.delete(id)
+      callback()
+    }, delay)
+    timers.add(id)
+  }
+
+  function clearTimers(): void {
+    for (const id of timers) window.clearTimeout(id)
+    timers.clear()
+  }
+
+  function resetTilt(): void {
+    giftRoot.style.setProperty('--tilt-x', '0')
+    giftRoot.style.setProperty('--tilt-y', '0')
+  }
+
+  /** One pop: ~18 coloured CSS pieces burst from the box, then fall away. */
+  function spawnConfetti(): void {
+    if (reducedMotion()) return
+    confettiEl.replaceChildren()
+
+    const spread = clamp(
+      Math.min(window.innerWidth, window.innerHeight) / 760,
+      0.62,
+      1,
+    )
+
+    for (let i = 0; i < CONFETTI_COUNT; i += 1) {
+      const piece = document.createElement('span')
+      const shape =
+        i % 3 === 0 ? 'cf-dot' : i % 3 === 1 ? 'cf-rect' : 'cf-strip'
+      piece.className = `cf ${shape}`
+
+      const size = 8 + Math.round(Math.random() * 7)
+      const width = size
+      const height =
+        shape === 'cf-dot'
+          ? size
+          : shape === 'cf-strip'
+            ? Math.round(size * (2.1 + Math.random() * 1.4))
+            : Math.round(size * 0.62)
+
+      piece.style.width = `${width}px`
+      piece.style.height = `${height}px`
+      piece.style.marginLeft = `${-width / 2}px`
+      piece.style.marginTop = `${-height / 2}px`
+      piece.style.backgroundColor = CONFETTI_COLORS[i % CONFETTI_COLORS.length]
+      confettiEl.appendChild(piece)
+
+      // Fan upward and outward from the box, then drop with a little gravity.
+      const t = i / (CONFETTI_COUNT - 1)
+      const angleDeg = -168 + t * 156 + (Math.random() * 14 - 7)
+      const angle = (angleDeg * Math.PI) / 180
+      const distance = (185 + Math.random() * 175) * spread
+      const dx = Math.cos(angle) * distance
+      const rise = Math.sin(angle) * distance
+      const fall = (95 + Math.random() * 80) * spread
+      const rot = (Math.random() - 0.5) * 760
+      const duration = 820 + Math.random() * 420
+      const delay = Math.random() * 70
+
+      const keyframes: Array<Keyframe> = [
+        {
+          transform: 'translate(0px, 0px) rotate(0deg) scale(0.5)',
+          opacity: 1,
+        },
+        {
+          transform:
+            `translate(${dx * 0.64}px, ${rise * 0.74}px) ` +
+            `rotate(${rot * 0.55}deg) scale(1)`,
+          opacity: 1,
+          offset: 0.48,
+        },
+        {
+          transform:
+            `translate(${dx}px, ${rise + fall}px) ` +
+            `rotate(${rot}deg) scale(0.85)`,
+          opacity: 0,
+        },
+      ]
+
+      if (typeof piece.animate === 'function') {
+        const animation = piece.animate(keyframes, {
+          duration,
+          delay,
+          easing: 'cubic-bezier(0.16, 0.7, 0.3, 1)',
+          fill: 'both',
+        })
+        animation.addEventListener('finish', () => piece.remove())
+      }
+      window.setTimeout(() => piece.remove(), duration + delay + 180)
+    }
+  }
+
+  function focusSheetAfterPaint(): void {
+    window.requestAnimationFrame(() => {
+      if (state === 'open') sheetEl.focus({ preventScroll: true })
+    })
+  }
+
+  function revealSheet(): void {
+    sheetWrapEl.removeAttribute('inert')
+    sheetWrapEl.setAttribute('aria-hidden', 'false')
+    focusSheetAfterPaint()
+  }
+
+  function openGift(): void {
+    if (state !== 'closed') return
+    clearTimers()
+    resetTilt()
+    giftRoot.classList.remove('is-closing')
+
+    if (reducedMotion()) {
+      state = 'open'
+      giftRoot.dataset.state = 'open'
+      giftRoot.classList.add('is-opening', 'is-open')
+      revealSheet()
+      return
+    }
+
+    state = 'opening'
+    giftRoot.dataset.state = 'opening'
+    giftRoot.classList.add('is-opening')
+    later(spawnConfetti, 60)
+    later(() => {
+      state = 'open'
+      giftRoot.dataset.state = 'open'
+      giftRoot.classList.add('is-open')
+      revealSheet()
+    }, OPEN_DELAY_MS)
+  }
+
+  function finishClose(): void {
+    sheetWrapEl.setAttribute('inert', '')
+    sheetWrapEl.setAttribute('aria-hidden', 'true')
+    state = 'closed'
+    giftRoot.dataset.state = 'closed'
+    giftRoot.classList.remove('is-closing')
+    boxEl.focus({ preventScroll: true })
+  }
+
+  function closeGift(): void {
+    if (state !== 'open' && state !== 'opening') return
+    clearTimers()
+    const reduced = reducedMotion()
+    state = 'closing'
+    giftRoot.dataset.state = 'closed'
+    // `is-closing` snaps the lid back onto the cube instead of replaying the
+    // spring backwards while the box fades back in.
+    giftRoot.classList.add('is-closing')
+    giftRoot.classList.remove('is-open', 'is-opening')
+    confettiEl.replaceChildren()
+
+    if (reduced) {
+      finishClose()
+      return
+    }
+    later(finishClose, CLOSE_DELAY_MS)
+  }
+
+  boxEl.addEventListener('click', openGift)
+  closeEl.addEventListener('click', closeGift)
+
+  // Subtle pointer tilt while the box is closed (disabled on touch/reduced).
+  stageEl.addEventListener('pointermove', (event: PointerEvent) => {
+    if (
+      state !== 'closed' ||
+      reducedMotion() ||
+      event.pointerType === 'touch'
+    ) {
+      return
+    }
+    const rect = boxEl.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) return
+    const nx = clamp(
+      (event.clientX - (rect.left + rect.width / 2)) / (rect.width * 1.5),
+      -1,
+      1,
+    )
+    const ny = clamp(
+      (event.clientY - (rect.top + rect.height / 2)) / (rect.height * 1.5),
+      -1,
+      1,
+    )
+    giftRoot.style.setProperty('--tilt-y', (nx * 8).toFixed(1))
+    giftRoot.style.setProperty('--tilt-x', (-ny * 6).toFixed(1))
+  })
+  stageEl.addEventListener('pointerleave', resetTilt)
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot, { once: true })
+} else {
+  boot()
+}

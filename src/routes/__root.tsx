@@ -18,7 +18,7 @@ export const Route = createRootRouteWithContext<{
         content: 'width=device-width, initial-scale=1, viewport-fit=cover',
       },
       { title: 'Thankful' },
-      { name: 'theme-color', content: '#f3ead8' },
+      { name: 'theme-color', content: '#2F55E8' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },

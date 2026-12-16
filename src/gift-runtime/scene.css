@@ -1,0 +1,901 @@
+/*
+ * Thankful gift runtime — Paper Arcade recipient scene.
+ * Self-contained: no external URLs, no imports. Bundled + minified by
+ * scripts/build-gift-runtime.mjs and inlined by renderGiftHtml().
+ */
+
+:root {
+  --ink: #17141c;
+  --paper: #fffdf6;
+  --cream: #fff7e8;
+  --cobalt: #2f55e8;
+  --butter: #ffd34e;
+  --coral: #ff5a4a;
+  --mint: #74e0b5;
+  --sky: #62c8ff;
+  --muted: #6d6659;
+  --font-display:
+    'Bricolage Grotesque Variable', 'Bricolage Grotesque',
+    'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+  --font-sans:
+    'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+  --font-hand:
+    'Caveat', 'Segoe Script', 'Bradley Hand', 'Comic Sans MS', cursive;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+html {
+  background: #2f55e8;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow: hidden;
+  background: #2f55e8;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* ------------------------------------------------------------------ root */
+
+.gift {
+  --box: clamp(132px, 32vmin, 236px);
+  --half: calc(var(--box) / 2);
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* ----------------------------------------------------------------- stage */
+
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(
+        circle at 1px 1px,
+        rgba(255, 255, 255, 0.22) 1.6px,
+        transparent 1.7px
+      )
+      0 0 / 16px 16px,
+    linear-gradient(160deg, #3a63f5 0%, #2f55e8 55%, #2143c9 100%);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Dims the tabletop behind the open sheet. */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(13, 18, 54, 0.46);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+
+.gift.is-open .stage::after {
+  opacity: 1;
+}
+
+/* Giant "To [Name]" behind the box: cream, ~28% opacity, 4px hard ink shadow */
+.to-name {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 5vw, 56px);
+  pointer-events: none;
+}
+
+.to-name-text {
+  display: block;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(84px, min(23vw, 40vh), 210px);
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+  text-align: center;
+  color: var(--cream);
+  opacity: 0.28;
+  text-shadow: 4px 4px 0 rgba(23, 20, 28, 0.35);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s var(--ease-bounce);
+}
+
+.gift.is-open .to-name-text {
+  opacity: 0;
+  transform: scale(1.08);
+}
+
+/* -------------------------------------------------------------- stickers */
+
+.stickers {
+  --st: clamp(44px, 9.2vmin, 84px);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: min(94vw, 760px);
+  height: min(72vh, 600px);
+  height: min(72dvh, 600px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sticker {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(var(--st) * var(--s));
+  height: calc(var(--st) * var(--s));
+  margin: calc(var(--st) * var(--s) * -0.5) 0 0
+    calc(var(--st) * var(--s) * -0.5);
+  filter: drop-shadow(2.5px 3px 0 var(--ink));
+  transition:
+    transform 0.58s var(--ease-bounce),
+    opacity 0.4s ease;
+  will-change: transform;
+}
+
+.sticker-in {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--r));
+  animation: sticker-bob 3.6s ease-in-out infinite alternate;
+  animation-delay: var(--dl);
+}
+
+.sticker-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sticker-svg .bg {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.sticker-svg .mark {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sticker-svg .mark-thin {
+  stroke-width: 2.2;
+}
+
+.sticker-svg .ink {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sticker-svg .coral {
+  fill: var(--coral);
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+
+/* Eight home slots around the box. --ox/--oy are the pop-out offsets. */
+.s1 {
+  --x: 8%;
+  --y: 15%;
+  --r: -14deg;
+  --s: 1;
+  --dl: -0.4s;
+  --ox: -28;
+  --oy: -18;
+}
+.s2 {
+  --x: 84%;
+  --y: 9%;
+  --r: 12deg;
+  --s: 0.86;
+  --dl: -1.6s;
+  --ox: 26;
+  --oy: -22;
+}
+.s3 {
+  --x: 87%;
+  --y: 64%;
+  --r: 9deg;
+  --s: 1.02;
+  --dl: -2.5s;
+  --ox: 28;
+  --oy: 16;
+}
+.s4 {
+  --x: 9%;
+  --y: 74%;
+  --r: -18deg;
+  --s: 0.88;
+  --dl: -0.9s;
+  --ox: -26;
+  --oy: 20;
+}
+.s5 {
+  --x: 32%;
+  --y: 3%;
+  --r: 20deg;
+  --s: 0.74;
+  --dl: -2s;
+  --ox: -8;
+  --oy: -24;
+}
+.s6 {
+  --x: 68%;
+  --y: 90%;
+  --r: -8deg;
+  --s: 0.76;
+  --dl: -1.2s;
+  --ox: 12;
+  --oy: 24;
+}
+.s7 {
+  --x: 3%;
+  --y: 43%;
+  --r: 15deg;
+  --s: 0.68;
+  --dl: -2.8s;
+  --ox: -26;
+  --oy: 2;
+}
+.s8 {
+  --x: 80%;
+  --y: 36%;
+  --r: -11deg;
+  --s: 0.72;
+  --dl: -0.6s;
+  --ox: 26;
+  --oy: -4;
+}
+
+@keyframes sticker-bob {
+  from {
+    transform: translateY(0) rotate(var(--r));
+  }
+  to {
+    transform: translateY(-9px) rotate(calc(var(--r) + 4deg));
+  }
+}
+
+.gift.is-opening .sticker {
+  transform: translate(calc(var(--ox) * 1px), calc(var(--oy) * 1px)) scale(1.14);
+  opacity: 0.26;
+}
+
+/* -------------------------------------------------------------- gift box */
+
+.box-btn {
+  position: relative;
+  z-index: 5;
+  display: block;
+  width: var(--box);
+  height: var(--box);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  perspective: calc(var(--box) * 4.6);
+  transition:
+    opacity 0.34s ease,
+    transform 0.34s ease,
+    visibility 0s linear 0s;
+}
+
+.box-btn:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: calc(var(--box) * 0.26);
+  border-radius: 26px;
+  box-shadow: 0 0 0 7px var(--ink);
+}
+
+.gift.is-open .box-btn {
+  opacity: 0;
+  transform: scale(0.84) translateY(10%);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.34s ease,
+    transform 0.34s ease,
+    visibility 0s linear 0.36s;
+}
+
+.box-ground {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: calc(var(--box) * -0.2);
+  z-index: 0;
+  height: calc(var(--box) * 0.16);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(23, 20, 28, 0.46),
+    rgba(23, 20, 28, 0)
+  );
+  pointer-events: none;
+  transition:
+    transform 0.62s var(--ease-bounce),
+    opacity 0.3s ease;
+}
+
+.gift.is-opening .box-ground {
+  opacity: 0.55;
+  transform: scale(0.7);
+}
+
+.box-tilt {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--tilt-x, 0) * 1deg))
+    rotateY(calc(var(--tilt-y, 0) * 1deg));
+  transition: transform 0.35s ease-out;
+}
+
+.box {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(-34deg) rotateZ(-3deg);
+  animation: box-idle 4.2s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.gift.is-opening .box {
+  animation: box-hop 0.62s var(--ease-bounce) both;
+}
+
+@keyframes box-idle {
+  from {
+    transform: rotateX(-24deg) rotateY(-34deg) rotateZ(-3deg) translateY(0)
+      scale(1);
+  }
+  to {
+    transform: rotateX(-21deg) rotateY(-29deg) rotateZ(-2deg)
+      translateY(calc(var(--box) * -0.035)) scale(1.015);
+  }
+}
+
+@keyframes box-hop {
+  0% {
+    transform: rotateX(-24deg) rotateY(-34deg) rotateZ(-3deg) translateY(0)
+      scale(1);
+  }
+  30% {
+    transform: rotateX(-16deg) rotateY(-12deg) rotateZ(-2deg)
+      translateY(calc(var(--box) * -0.34)) scale(1.1);
+  }
+  62% {
+    transform: rotateX(-26deg) rotateY(-54deg) rotateZ(-4deg)
+      translateY(calc(var(--box) * -0.1)) scale(1.03);
+  }
+  100% {
+    transform: rotateX(-24deg) rotateY(-34deg) rotateZ(-3deg) translateY(0)
+      scale(1);
+  }
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  backface-visibility: visible;
+}
+
+.face-front {
+  background: #ffd34e;
+  transform: translateZ(var(--half));
+}
+
+.face-right {
+  background: #f0a91f;
+  transform: rotateY(90deg) translateZ(var(--half));
+}
+
+.face-left {
+  background: #e8b02c;
+  transform: rotateY(-90deg) translateZ(var(--half));
+}
+
+.face-bottom {
+  background: #c98912;
+  transform: rotateX(-90deg) translateZ(var(--half));
+}
+
+.face-back {
+  background: #e8b02c;
+  transform: rotateY(180deg) translateZ(var(--half));
+}
+
+/* Dark inside of the open box (revealed when the lid springs away). */
+.face-inside {
+  background: radial-gradient(circle at 50% 44%, #a06d16 0%, #7d5410 72%);
+  transform: rotateX(90deg) translateZ(calc(var(--half) - 2px));
+}
+
+.ribbon-v,
+.ribbon-h {
+  position: absolute;
+  display: block;
+  background: var(--coral);
+}
+
+.face-front .ribbon-v,
+.face-bottom .ribbon-v,
+.face-back .ribbon-v {
+  top: 2px;
+  bottom: 2px;
+  left: 50%;
+  width: calc(var(--box) * 0.17);
+  transform: translateX(-50%);
+  box-shadow:
+    inset 2px 0 0 var(--ink),
+    inset -2px 0 0 var(--ink);
+}
+
+/* Separate 3D lid: sits on the cube when closed, springs off on open. */
+.lid {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-style: preserve-3d;
+  transition: transform 0.72s var(--ease-bounce);
+  will-change: transform;
+}
+
+.gift.is-opening .lid {
+  transform: translateY(calc(var(--box) * -0.38))
+    translateZ(calc(var(--box) * 0.08)) rotateX(24deg) rotateZ(-16deg);
+}
+
+/* Closing reverses instantly: the lid is back on the box as it fades in. */
+.gift.is-closing .lid {
+  transition: none !important;
+}
+
+.face-top {
+  background: #ffe16b;
+  transform: rotateX(90deg) translateZ(var(--half));
+}
+
+.face-top .ribbon-h {
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  height: calc(var(--box) * 0.17);
+  transform: translateY(-50%);
+  box-shadow:
+    inset 0 2px 0 var(--ink),
+    inset 0 -2px 0 var(--ink);
+}
+
+.face-top .ribbon-v {
+  top: 2px;
+  bottom: 2px;
+  left: 50%;
+  width: calc(var(--box) * 0.17);
+  transform: translateX(-50%);
+  box-shadow:
+    inset 2px 0 0 var(--ink),
+    inset -2px 0 0 var(--ink);
+}
+
+.bow-svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: calc(var(--box) * 0.42);
+  height: auto;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  margin: 0;
+  padding: 0 16px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.1vw, 12px);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 247, 232, 0.82);
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+.gift.is-opening .hint {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* -------------------------------------------------------------- confetti */
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cf {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  will-change: transform, opacity;
+}
+
+.cf-dot {
+  border-radius: 50%;
+}
+
+.cf-rect {
+  border-radius: 2px;
+}
+
+.cf-strip {
+  border-radius: 999px;
+}
+
+/* ----------------------------------------------------------------- sheet */
+
+.sheet-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(18px, 4vh, 44px) clamp(14px, 4vw, 32px)
+    calc(clamp(18px, 4vh, 44px) + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  perspective: 1400px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.22s;
+}
+
+.gift.is-open .sheet-wrap {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 0.16s ease,
+    visibility 0s linear 0s;
+}
+
+/* The sheet rises out of the box + unfolds (480ms ease-out). */
+.sheet-rise {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 100%;
+  transform-origin: 50% 100%;
+  transform: translateY(26%) scale(0.74) rotateX(24deg);
+  opacity: 0;
+  transition:
+    transform 0.22s ease,
+    opacity 0.18s ease;
+}
+
+.gift.is-open .sheet-rise {
+  transform: translateY(0) scale(1) rotateX(0deg);
+  opacity: 1;
+  transition:
+    transform 0.48s ease-out,
+    opacity 0.3s ease-out;
+}
+
+.sheet-holder {
+  position: relative;
+  width: min(92vw, 620px);
+  max-width: 100%;
+}
+
+.sheet-tape {
+  position: absolute;
+  z-index: 3;
+  top: -13px;
+  left: 50%;
+  width: clamp(88px, 24%, 132px);
+  height: 26px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.22) 0 6px,
+      transparent 6px 12px
+    ),
+    var(--butter);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 rgba(23, 20, 28, 0.6);
+  transform: translateX(-50%) rotate(-2deg);
+  pointer-events: none;
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-height: min(76vh, 760px);
+  max-height: min(76dvh, 760px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: 0;
+  padding: clamp(26px, 4.2vw, 40px) clamp(20px, 4.6vw, 40px)
+    clamp(18px, 3vw, 28px);
+  background-color: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 7px 7px 0 var(--ink);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  text-align: left;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: auto;
+  transform: rotate(0.7deg);
+  outline: none;
+}
+
+/* Ruled paper lines (cobalt 14% alpha) */
+.sheet[data-sheet='ruled'],
+.sheet[data-sheet='taped'] {
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 31px,
+    rgba(47, 85, 232, 0.14) 31px 32px
+  );
+  background-position: 0 14px;
+  background-attachment: local;
+}
+
+.sheet:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: -6px;
+  border-radius: 10px;
+}
+
+.sheet-to {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(26px, 5.4vw, 38px);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--cobalt);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sheet-body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(16.5px, 4.6vw, 19px);
+  line-height: 1.62;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sheet-p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sheet-gap {
+  height: 0.9em;
+  margin: 0;
+}
+
+.sheet-sign {
+  margin: 18px 0 0;
+  text-align: right;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: clamp(26px, 6vw, 36px);
+  line-height: 1;
+  color: var(--coral);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sheet-footer {
+  margin: 22px 0 0;
+  padding-top: 12px;
+  border-top: 1.5px dashed rgba(23, 20, 28, 0.18);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.close-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 22px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.close-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.close-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.close-btn:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: 4px;
+}
+
+/* -------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .lid,
+  .sticker-in {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .box-tilt {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .box-ground,
+  .gift.is-opening .box-ground {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .gift.is-opening .sticker {
+    transform: none !important;
+  }
+
+  .hint {
+    transition: opacity 0.16s linear !important;
+  }
+
+  .gift.is-opening .hint {
+    transform: none !important;
+  }
+
+  .close-btn:hover,
+  .close-btn:active {
+    transform: none !important;
+  }
+
+  .to-name-text {
+    transition: opacity 0.16s linear !important;
+  }
+
+  .gift .box-btn {
+    transition:
+      opacity 0.16s linear,
+      visibility 0s linear 0s !important;
+  }
+
+  .gift.is-open .box-btn {
+    transition:
+      opacity 0.16s linear,
+      visibility 0s linear 0.17s !important;
+  }
+
+  .sticker {
+    transition: opacity 0.16s linear !important;
+  }
+
+  .sheet-wrap {
+    transition:
+      opacity 0.16s linear,
+      visibility 0s linear 0.18s !important;
+  }
+
+  .gift.is-open .sheet-wrap {
+    transition:
+      opacity 0.16s linear,
+      visibility 0s linear 0s !important;
+  }
+
+  /* Quick crossfade to the readable sheet — no rise, scale or rotate. */
+  .sheet-rise,
+  .gift.is-open .sheet-rise {
+    transform: none !important;
+    transition: opacity 0.16s linear !important;
+  }
+}

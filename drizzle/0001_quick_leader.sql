@@ -1,0 +1,2 @@
+ALTER TABLE "messages" ALTER COLUMN "design" SET DEFAULT '{"sheet":"classic","stickers":[]}'::jsonb;--> statement-breakpoint
+CREATE INDEX "messages_owner_key_hash_created_at_idx" ON "messages" USING btree ("owner_key_hash","created_at");
