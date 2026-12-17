@@ -1,26 +1,37 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const PORT = 4311
+
 export default defineConfig({
   testDir: './tests/e2e',
-  fullyParallel: true,
+  fullyParallel: false,
+  workers: 1,
+  timeout: 60_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://localhost:4310',
+    baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
+    serviceWorkers: 'block',
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
       : undefined,
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    {
+      name: 'desktop',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+      },
+    },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'pnpm dev',
-    url: 'http://localhost:4310',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    command: 'node scripts/e2e-server.mjs',
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: false,
+    timeout: 240_000,
   },
 })

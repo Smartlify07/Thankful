@@ -8,7 +8,7 @@ test('the app shell loads', async ({ page }) => {
   page.on('pageerror', (err) => errors.push(err.message))
 
   await page.goto('/')
-  await expect(page).toHaveTitle('Thankful')
+  await expect(page).toHaveTitle('Thankful — write a thank-you on paper')
   await expect(page.getByRole('heading', { name: 'Thankful' })).toBeVisible()
   expect(errors).toEqual([])
 })

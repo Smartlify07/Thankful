@@ -33,7 +33,7 @@ Done when a visitor with no account can write a note on paper, seal and send it,
 | Lint | `pnpm lint` |
 | Format | `pnpm format` |
 | Unit tests | `pnpm test` |
-| E2E tests | `pnpm test:e2e` |
+| E2E tests | `pnpm test:e2e` — builds, serves the production output on :4311 via `scripts/e2e-server.mjs`, runs Chromium (desktop 1440 + Pixel 7) |
 | Generate migration | `pnpm db:generate` |
 | Apply migration | `pnpm db:migrate` |
 

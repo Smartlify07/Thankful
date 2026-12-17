@@ -1,0 +1,69 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Draft } from '@/lib/draft-schema'
+import { createEmptyDraft } from '@/lib/draft-schema'
+import type { UseDraftsResult } from './use-drafts'
+
+export type ComposerSaveState = 'idle' | 'saving' | 'saved'
+
+export function draftHasContent(draft: Draft): boolean {
+  return Boolean(
+    draft.recipientName.trim() || draft.senderName.trim() || draft.body.trim(),
+  )
+}
+
+/** The active paper sheet: starts from the newest saved draft, autosaves edits. */
+export function useComposer(drafts: UseDraftsResult) {
+  const [draft, setDraft] = useState<Draft>(() => createEmptyDraft())
+  const [saveState, setSaveState] = useState<ComposerSaveState>('idle')
+  const loadedRef = useRef(false)
+  const { ready, drafts: savedDrafts, saveDraft } = drafts
+
+  useEffect(() => {
+    if (!ready || loadedRef.current) return
+    loadedRef.current = true
+    const newest = savedDrafts.at(0)
+    if (newest && draftHasContent(newest) && !draftHasContent(draft)) {
+      setDraft({
+        ...newest,
+        design: { ...newest.design, stickers: [...newest.design.stickers] },
+      })
+    }
+  }, [ready, savedDrafts, draft])
+
+  useEffect(() => {
+    if (!ready) return
+    if (!draftHasContent(draft)) {
+      setSaveState('idle')
+      return
+    }
+    setSaveState('saving')
+    const timer = setTimeout(() => {
+      void saveDraft(draft).then((saved) => {
+        if (saved) setSaveState('saved')
+      })
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [draft, ready, saveDraft])
+
+  const update = useCallback(
+    (field: 'recipientName' | 'senderName' | 'body', value: string) => {
+      setDraft((previous) => ({ ...previous, [field]: value }))
+    },
+    [],
+  )
+
+  const replaceSheet = useCallback((next: Draft) => {
+    setSaveState('idle')
+    setDraft({
+      ...next,
+      design: { ...next.design, stickers: [...next.design.stickers] },
+    })
+  }, [])
+
+  const resetSheet = useCallback(() => {
+    setSaveState('idle')
+    setDraft(createEmptyDraft())
+  }, [])
+
+  return { draft, saveState, update, replaceSheet, resetSheet }
+}

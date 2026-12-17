@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 export const arcadeButtonVariants = cva(
   [
-    'group/arcade-button gap-2 rounded-[12px] border-2 border-ink px-5',
+    'group/arcade-button inline-flex items-center justify-center gap-2 rounded-[12px] border-2 border-ink px-5 no-underline',
     'font-sans text-[15px] font-semibold tracking-[-0.01em]',
     'shadow-hard-sm transition-[translate,box-shadow,background-color,color] duration-150 ease-out',
     'focus-visible:border-ink focus-visible:ring-3 focus-visible:ring-cobalt/70',
@@ -25,7 +25,7 @@ export const arcadeButtonVariants = cva(
       },
       size: {
         default: 'h-12 px-5',
-        sm: 'h-10 rounded-[10px] px-4 text-sm',
+        sm: 'h-11 rounded-[10px] px-4 text-sm',
         lg: 'h-14 px-7 text-base',
         icon: 'size-12 px-0',
       },
