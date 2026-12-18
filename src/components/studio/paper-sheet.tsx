@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { InlineTextField } from '@/components/studio/inline-text-field'
 import { PaperSignature } from '@/components/studio/paper-signature'
 import { useAutoGrow } from '@/components/studio/use-auto-grow'
@@ -15,6 +15,9 @@ export type PaperSheetProps = {
   maxLength?: number
   className?: string
   bodyPlaceholder?: string
+  /** Kit preview: tape colour override + stickers tucked around the sheet. */
+  tapeClassName?: string
+  dressing?: ReactNode
 }
 
 /**
@@ -31,6 +34,7 @@ export function PaperSheet({
   maxLength = 2000,
   className,
   bodyPlaceholder = 'Write your thank-you here…',
+  tapeClassName, dressing,
 }: PaperSheetProps) {
   const { ref: bodyRef } = useAutoGrow<HTMLTextAreaElement>(body)
   const budget = getCharBudget(body.length, maxLength)
@@ -50,7 +54,10 @@ export function PaperSheet({
       <div className="paper-ruled relative rotate-[0.7deg] cursor-text rounded-[10px] border-2 border-ink px-6 pb-7 pt-14 shadow-hard sm:px-9 sm:pt-16">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 h-[26px] w-[108px] -translate-x-1/2 -translate-y-1/2 -rotate-2 rounded-[2px] border-2 border-ink bg-butter shadow-[2px_2px_0_0_var(--ink)]"
+          className={cn(
+            'pointer-events-none absolute left-1/2 top-0 h-[26px] w-[108px] -translate-x-1/2 -translate-y-1/2 -rotate-2 rounded-[2px] border-2 border-ink bg-butter shadow-[2px_2px_0_0_var(--ink)]',
+            tapeClassName,
+          )}
         />
         <div className="flex flex-wrap items-baseline font-display text-[1.55rem] font-extrabold leading-[1.3] tracking-[-0.035em] text-cobalt">
           <span aria-hidden="true">To&nbsp;</span>
@@ -86,6 +93,7 @@ export function PaperSheet({
           <PaperSignature value={senderName} onChange={onSenderChange} />
         </div>
       </div>
+      {dressing}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { BookOpen, Share2, Trash2 } from 'lucide-react'
 import { ArcadeButton } from '@/components/studio/arcade-button'
+import { OccasionTag } from '@/components/studio/occasion-tag'
 import { StatusPill } from '@/components/studio/status-pill'
 import type { ShelfEntry } from '@/hooks/use-desk'
 import type { ShelfMessage } from '@/lib/contracts'
@@ -36,8 +37,13 @@ export function ShelfEntryCard({
   return (
     <article className="rounded-[12px] border-2 border-ink bg-background p-4 shadow-hard-xs">
       <div className="flex items-center justify-between gap-2">
-        <StatusPill status={status} />
-        <span className="font-sans text-xs font-medium text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StatusPill status={status} />
+          {isDraft ? null : (
+            <OccasionTag occasion={entry.message.design.occasion} />
+          )}
+        </div>
+        <span className="shrink-0 font-sans text-xs font-medium text-muted-foreground">
           {formatShortDate(entry.date)}
         </span>
       </div>

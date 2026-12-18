@@ -3,6 +3,7 @@ import { useDesk } from '@/hooks/use-desk'
 import { ComposerPanel } from './composer-panel'
 import { DeskHeader } from './desk-header'
 import { ShareDialog } from './share-dialog'
+import { SheetOptions } from './sheet-options'
 import { ShelfPanel } from './shelf-panel'
 import { UndoBar } from './undo-bar'
 
@@ -19,6 +20,7 @@ export function DeskPage() {
             recipientName={desk.draft.recipientName}
             senderName={desk.draft.senderName}
             body={desk.draft.body}
+            occasion={desk.occasion}
             onRecipientChange={(value) => desk.updateField('recipientName', value)}
             onSenderChange={(value) => desk.updateField('senderName', value)}
             onBodyChange={(value) => desk.updateField('body', value)}
@@ -28,6 +30,13 @@ export function DeskPage() {
             sendError={desk.sendError}
             onSend={desk.send}
             onTossed={desk.handleSheetTossed}
+            options={
+              <SheetOptions
+                occasion={desk.occasion}
+                onOccasionChange={desk.setOccasion}
+                disabled={desk.isSending}
+              />
+            }
           />
           <ShelfPanel
             entries={desk.shelfEntries}

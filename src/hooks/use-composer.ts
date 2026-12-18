@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { GiftDesign } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
 import { createEmptyDraft } from '@/lib/draft-schema'
+import type { OccasionId } from '@/lib/occasions'
 import type { UseDraftsResult } from './use-drafts'
 
 export type ComposerSaveState = 'idle' | 'saving' | 'saved'
@@ -52,6 +54,15 @@ export function useComposer(drafts: UseDraftsResult) {
     [],
   )
 
+  const setOccasion = useCallback((occasion: OccasionId | null) => {
+    setDraft((previous) => {
+      const design: GiftDesign = { ...previous.design }
+      if (occasion) design.occasion = occasion
+      else delete design.occasion
+      return { ...previous, design }
+    })
+  }, [])
+
   const replaceSheet = useCallback((next: Draft) => {
     setSaveState('idle')
     setDraft({
@@ -65,5 +76,5 @@ export function useComposer(drafts: UseDraftsResult) {
     setDraft(createEmptyDraft())
   }, [])
 
-  return { draft, saveState, update, replaceSheet, resetSheet }
+  return { draft, saveState, update, setOccasion, replaceSheet, resetSheet }
 }

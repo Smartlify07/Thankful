@@ -9,7 +9,9 @@ import {
 import type { ShareNote } from '@/hooks/use-desk'
 import { giftUrl } from '@/lib/format'
 import { downloadGiftFile } from '@/lib/gift-download'
+import { getOccasion } from '@/lib/occasions'
 import { ShareLinkActions } from './share-link-actions'
+import { ShareLinkField } from './share-link-field'
 
 export type ShareDialogBodyProps = {
   note: ShareNote
@@ -21,6 +23,7 @@ export function ShareDialogBody({ note, onClose }: ShareDialogBodyProps) {
   const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const url = giftUrl(note.path)
+  const kit = getOccasion(note.design.occasion ?? null)
 
   const handleDownload = async () => {
     setDownloading(true)
@@ -41,29 +44,15 @@ export function ShareDialogBody({ note, onClose }: ShareDialogBodyProps) {
           Sealed for {note.recipientName}
         </DialogTitle>
         <DialogDescription className="mt-1 font-sans text-sm font-medium leading-relaxed text-ink/80">
-          Send the link, or hand over the gift file. Either way, they get a box
-          to tap open.
+          {kit
+            ? `They’ll open a ${kit.label.toLowerCase()} box packed with stickers.`
+            : 'They get a box to tap open.'}{' '}
+          Send the link, or hand over the gift file.
         </DialogDescription>
       </div>
 
       <div className="space-y-4 px-6 py-5">
-        <div>
-          <label
-            htmlFor="gift-link"
-            className="mb-1.5 block font-sans text-xs font-semibold text-muted-foreground"
-          >
-            Gift link
-          </label>
-          <input
-            id="gift-link"
-            type="text"
-            readOnly
-            value={url}
-            onFocus={(event) => event.currentTarget.select()}
-            className="h-12 w-full rounded-[10px] border-2 border-ink bg-background px-3 font-sans text-sm font-medium text-ink selection:bg-butter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2"
-          />
-        </div>
-
+        <ShareLinkField url={url} />
         <ShareLinkActions url={url} recipientName={note.recipientName} />
 
         <ArcadeButton
