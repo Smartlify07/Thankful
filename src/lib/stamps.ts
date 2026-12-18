@@ -12,6 +12,7 @@ export const LUXE_STAMP_IDS = [
   'wax-star',
   'foil-love',
   'postmark',
+  'critter-postage',
 ] as const
 
 export const STAMP_IDS = [...INK_STAMP_IDS, ...LUXE_STAMP_IDS] as const
@@ -37,6 +38,7 @@ export const STAMP_LABELS: Record<StampId, string> = {
   'wax-star': 'Star wax seal',
   'foil-love': 'With love foil',
   postmark: 'Date postmark',
+  'critter-postage': 'Critter postage',
 }
 
 const INK_SET: ReadonlySet<string> = new Set<string>(INK_STAMP_IDS)

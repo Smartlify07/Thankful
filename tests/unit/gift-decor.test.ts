@@ -99,6 +99,31 @@ describe('stamp art', () => {
     expect(svg).toContain('2026')
     expect(svg).toContain('THANKFUL')
   })
+
+  it('renders the critter postage keepsake as self-contained luxe art', () => {
+    const svg = renderStampSvg('critter-postage')
+    expect(svg).toContain('5¢')
+    expect(svg).toContain('FFF7E8')
+    expect(svg).not.toMatch(/data:image|https?:\/\//i)
+
+    const html = renderGiftHtml({
+      ...base,
+      design: {
+        stamps: [
+          {
+            id: id(5),
+            stamp: 'critter-postage',
+            x: 0.5,
+            y: 0.5,
+            r: 0,
+          },
+        ],
+      },
+    })
+    expect(html.match(/class="sheet-stamp paper-stamp"/g)).toHaveLength(1)
+    expect(html).toContain('data-luxe="true"')
+    expect(html).toContain('5¢')
+  })
 })
 
 describe('renderGiftHtml with stamps and photos', () => {
