@@ -8,9 +8,12 @@ import {
 } from '@/lib/contracts'
 import type { GiftView, ShelfMessage } from '@/lib/contracts'
 import { generateGiftToken } from '@/lib/gift-token'
+import { isPremiumNote } from '@/lib/occasions'
 import { hashOwnerKey } from '@/lib/owner-key'
 import { getDb } from '@/server/db'
 import { toGiftView, toShelfMessage } from '@/server/mappers/messages'
+import { sealPremiumNote } from '@/server/premium-seal'
+import { PremiumRequiredError } from '@/server/premium'
 import {
   isRateLimited,
   rateLimitWindowStart,
@@ -37,8 +40,30 @@ export const createMessage = createServerFn({ method: 'POST' })
     )
     if (isRateLimited(recentCount)) throw new RateLimitError()
 
+    const token = generateGiftToken()
+    if (isPremiumNote(data)) {
+      if (!data.orderReference) {
+        throw new PremiumRequiredError('That box needs a ₦500 payment first.')
+      }
+      const sealed = await sealPremiumNote(
+        db,
+        {
+          token,
+          recipientName: data.recipientName,
+          senderName: data.senderName,
+          body: data.body,
+          design: data.design,
+          ownerKeyHash,
+          opensAt: data.opensAt ? new Date(data.opensAt) : null,
+          orderReference: data.orderReference,
+        },
+        ownerKeyHash,
+      )
+      return { id: sealed.id, token: sealed.token, path: `/g/${sealed.token}` }
+    }
+
     const row = await insertMessage(db, {
-      token: generateGiftToken(),
+      token,
       recipientName: data.recipientName,
       senderName: data.senderName,
       body: data.body,
