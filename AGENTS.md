@@ -55,4 +55,4 @@ Port 3000/3001 are used by other local apps — always use 4310 for Thankful.
 
 ## Plan
 
-`../REBUILD-PLAN.md` holds the full batch plan, lanes and checkpoints.
+`../REBUILD-PLAN.md` holds the full batch plan, lanes and checkpoints. `docs/runbooks/paystack-go-live.md` is the go-live checklist for paid occasion boxes (env, deploy, real ₦500 smoke test, rollback).
