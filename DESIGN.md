@@ -119,7 +119,19 @@ Four kits recolour the gift box through CSS variables on the scene root (`data-o
 - **Payment sheet:** the only place a sender types an email (Paystack requires one). Butter header, one input, `Continue to payment`.
 - **Time lock:** an `Opens right away` outline chip; opting in reveals a native date-time picker inside a paper tile. Shelf pill `Locked` (sky) until the box opens.
 
+## Stamps & pictures (craft tray, paid extras)
+
+- **Stamps are not stickers.** Free ink marks (smiley, heart, star, flower, scrawled "thank you", lightning bolt) look pressed into the paper in cobalt or coral ink — no backing disc, `mix-blend-multiply`, slight tilt. Up to **3 free ink stamps** per sheet. Paid stamps are keepsakes: coral heart wax seal, cobalt star wax seal, gold-foil "with love", and a ring postmark dated with the send day. **₦200 per note** unlocks the wax & foil set; any number may be placed (24 stamps total cap).
+- **Placing:** tap a stamp in the tray, then tap the paper to place it (normalised `x`/`y` 0–1 of the sheet, stored in `design.stamps[]`). Drag a placed stamp to nudge it; tap it to remove it. Composer and runtime draw the same inline SVG (`src/gift-runtime/stamps.ts`).
+- **Pictures:** up to **3 photos per note, ₦500 per note**. Taped snapshot print — cream border, butter washi tape on one corner, 2px ink outline, hard shadow, tilted. Drag to move, corner handle resizes (proportions locked), top handle tilts; tray controls bring forward / send back (array order = layer order) and remove. Photos may sit anywhere, even over the writing.
+- **Reader's tap-to-lift:** in the gift runtime a photo is a button; tapping fades/shrinks it to a ghost (opacity .12) so the words underneath can be read, tapping again puts it back. Reduced motion switches instantly.
+- **Photo bytes:** shrunk on the device to a 1200px JPEG (quality stepped to fit ≤ 600k chars), stored in `messages.photos` (jsonb; excluded from shelf list queries). Both `/g/$token` and the downloaded `.html` embed them as `data:image/jpeg;base64,…` (CSP `img-src data:` already permits it) — an offline file with three photos grows to a couple of MB. Drafts keep photo bytes locally (`photoData` in IndexedDB).
+- **One price for the note:** `quoteNote` adds ₦500 box/time lock + ₦200 paid stamps + ₦500 photos. The seal button shows the total (e.g. `Seal & send · ₦1,200`), the checkout sheet itemises each extra, and one Paystack order covers the whole total and is consumed atomically on seal.
+- Pricing constants live in `src/lib/occasions.ts`: `PREMIUM_PRICE_NAIRA` 500, `PAID_STAMP_PRICE_NAIRA` 200, `PHOTO_PRICE_NAIRA` 500.
+
 ## Decision log (append-only)
+
+- **2026-12-18 · Stamps & pictures ship as paid extras** — Free ink stamps are capped at 3 per note; wax/foil stamps are ₦200 per note; up to 3 taped photos are ₦500 per note. Extras add up to one total paid in one Paystack order that is consumed atomically on seal (replaces flat ₦500 orders). Stamps are deliberately ink/wax/foil rather than more die-cut stickers so they stay distinct from box stickers. Photos may cover text; the recipient taps a photo to lift it aside. Photo bytes live in `messages.photos` jsonb and are embedded in both the share link and the offline `.html`; `messages` gains a `photos` column (migration `0003`).
 
 - **2026-12-17 · Occasion boxes ship at ₦500 per note** — Paid per note, not by subscription. Paystack hosted checkout (redirect + server-side verify); an order is consumed atomically when the premium note is inserted. A simulated Paystack (`PAYSTACK_MOCK=1`, local/e2e only) stands in until a real key exists. Time lock is a delight feature, not security (the offline `.html` uses the reader's clock and carries the note).
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { eq, sql } from 'drizzle-orm'
 import { messageEvents, messages } from '@/db/schema'
 import { lockTimeProblem } from '@/lib/lock-time'
+import { quoteNote } from '@/lib/occasions'
 import { orderRejection, PremiumRequiredError } from '@/server/premium'
 import { findOrderByReference } from '@/server/repositories/orders'
 import type { Db } from '@/server/repositories/orders'
@@ -13,10 +14,10 @@ export type PremiumSealInput = InsertMessageValues & {
 }
 
 /**
- * Consumes a paid, unused order and inserts the premium note in one SQL
- * statement. The INSERT only happens when the UPDATE inside the CTE matched
- * a row that is still `paid` for this device, so one payment can never seal
- * two notes and a premium note can never exist without a consumed order.
+ * Consumes a paid, unused order that covers this note's extras and inserts the
+ * note in one SQL statement. The INSERT only happens when the UPDATE inside
+ * the CTE matched a row that is still `paid` for this device, so one payment
+ * can never seal two notes and a paid note can never exist without an order.
  */
 export async function sealPremiumNote(
   db: Db,
@@ -28,13 +29,21 @@ export async function sealPremiumNote(
     if (problem) throw new PremiumRequiredError(problem)
   }
 
+  const requiredKobo = quoteNote({
+    design: input.design,
+    opensAt: input.opensAt ? input.opensAt.toISOString() : null,
+  }).totalKobo
+  if (requiredKobo <= 0) {
+    throw new PremiumRequiredError('This note has nothing to pay for.')
+  }
+
   const order = await findOrderByReference(db, input.orderReference)
   if (!order) {
     throw new PremiumRequiredError(
-      'That payment could not be found. Pay again to seal this box.',
+      'That payment could not be found. Seal again to pay for this note.',
     )
   }
-  const rejection = orderRejection(order, ownerKeyHash)
+  const rejection = orderRejection(order, ownerKeyHash, requiredKobo)
   if (rejection) throw new PremiumRequiredError(rejection)
 
   const id = randomUUID()
@@ -49,15 +58,17 @@ export async function sealPremiumNote(
       WHERE "reference" = ${input.orderReference}
         AND "status" = 'paid'
         AND "owner_key_hash" = ${ownerKeyHash}
+        AND "amount_kobo" >= ${requiredKobo}
       RETURNING "id"
     )
     INSERT INTO "messages" (
       "id", "token", "recipient_name", "sender_name", "body",
-      "design", "owner_key_hash", "opens_at", "created_at"
+      "design", "photos", "owner_key_hash", "opens_at", "created_at"
     )
     SELECT
       ${id}::uuid, ${input.token}, ${input.recipientName}, ${input.senderName},
-      ${input.body}, ${JSON.stringify(input.design)}::jsonb, ${ownerKeyHash},
+      ${input.body}, ${JSON.stringify(input.design)}::jsonb,
+      ${JSON.stringify(input.photos ?? [])}::jsonb, ${ownerKeyHash},
       ${opensAtSql}, now()
     WHERE EXISTS (SELECT 1 FROM consumed)
   `)

@@ -182,6 +182,7 @@ describe('giftViewSchema', () => {
     senderName: '',
     body: 'Thank you!',
     design: DEFAULT_GIFT_DESIGN,
+    photoData: [],
     createdAt,
     opensAt: null,
     firstOpenedAt: null,

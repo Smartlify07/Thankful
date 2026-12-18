@@ -26,7 +26,9 @@ async function writeOccasionNote(page: Page, kit: string): Promise<string> {
   const name = `${kit} fan ${stamp()}`
   await page.goto('/')
   await page.getByLabel('Recipient name').fill(name)
-  await page.getByLabel('Your note').fill('Thank you for standing by me all year.')
+  await page
+    .getByLabel('Your note')
+    .fill('Thank you for standing by me all year.')
   await page.getByRole('button', { name: new RegExp(`^${kit} box`) }).click()
   await expect(page.getByText(new RegExp(`${kit} box · ₦500`))).toBeVisible()
   return name
@@ -44,15 +46,20 @@ test('an occasion box is paid for before it seals, and opens as a birthday box',
   await seal.click()
 
   // One email field, only because Paystack requires one.
-  const sheet = page.getByRole('dialog', { name: 'Pay ₦500 for the Birthday box' })
-  await sheet.getByLabel('Email for your receipt').fill(`tunde-${stamp()}@example.com`)
+  const sheet = page.getByRole('dialog', { name: 'Pay ₦500 to seal this note' })
+  await expect(sheet.getByText('Birthday box')).toBeVisible()
+  await sheet
+    .getByLabel('Email for your receipt')
+    .fill(`tunde-${stamp()}@example.com`)
   await sheet.getByRole('button', { name: 'Continue to payment' }).click()
 
   // The simulated Paystack returns the payer straight to the desk, which
   // confirms the payment and seals the note by itself.
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
   await expect(dialog).toBeVisible({ timeout: 20_000 })
-  await expect(dialog.getByText(/birthday box packed with stickers/)).toBeVisible()
+  await expect(
+    dialog.getByText(/birthday box packed with stickers/),
+  ).toBeVisible()
   const url = await dialog.getByLabel('Gift link').inputValue()
   await dialog.getByRole('button', { name: 'Done' }).click()
 
@@ -60,8 +67,13 @@ test('an occasion box is paid for before it seals, and opens as a birthday box',
   const recipient = await recipientContext.newPage()
   await recipient.goto(url)
   const frame = recipient.frameLocator('iframe')
-  await expect(frame.locator('#gift')).toHaveAttribute('data-occasion', 'birthday')
-  await frame.locator('#gift-box').evaluate((element) => (element as HTMLElement).click())
+  await expect(frame.locator('#gift')).toHaveAttribute(
+    'data-occasion',
+    'birthday',
+  )
+  await frame
+    .locator('#gift-box')
+    .evaluate((element) => (element as HTMLElement).click())
   await expect(frame.locator('#gift-sheet')).toBeVisible({ timeout: 5_000 })
   await expect(frame.locator('#gift-sheet')).toContainText('standing by me')
   await recipientContext.close()
@@ -112,7 +124,10 @@ test('a payment started in a tab that closed is picked up when the desk reopens'
   expect(errors).toEqual([])
 })
 
-test('a locked occasion box stays shut until its time', async ({ page, browser }) => {
+test('a locked occasion box stays shut until its time', async ({
+  page,
+  browser,
+}) => {
   const errors = trackErrors(page)
   const name = await writeOccasionNote(page, 'Graduation')
 
@@ -125,7 +140,9 @@ test('a locked occasion box stays shut until its time', async ({ page, browser }
 
   await page.getByRole('button', { name: 'Seal & send · ₦500' }).click()
   const sheet = page.getByRole('dialog')
-  await sheet.getByLabel('Email for your receipt').fill(`graduate-${stamp()}@example.com`)
+  await sheet
+    .getByLabel('Email for your receipt')
+    .fill(`graduate-${stamp()}@example.com`)
   await sheet.getByRole('button', { name: 'Continue to payment' }).click()
 
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
@@ -141,7 +158,9 @@ test('a locked occasion box stays shut until its time', async ({ page, browser }
   const frame = recipient.frameLocator('iframe')
   await expect(frame.locator('#gift')).toHaveAttribute('data-locked', 'true')
   await expect(frame.locator('#gift-lock-eta')).toHaveText(/^Opens in/)
-  await frame.locator('#gift-box').evaluate((element) => (element as HTMLElement).click())
+  await frame
+    .locator('#gift-box')
+    .evaluate((element) => (element as HTMLElement).click())
   await recipient.waitForTimeout(800)
   await expect(frame.locator('#gift-sheet')).toBeHidden()
   await recipientContext.close()

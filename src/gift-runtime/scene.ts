@@ -42,7 +42,9 @@ function readOpensAtMs(element: HTMLElement | null): number {
   if (!element?.textContent) return Number.NaN
   try {
     const parsed = JSON.parse(element.textContent) as { opensAt?: unknown }
-    return typeof parsed.opensAt === 'string' ? Date.parse(parsed.opensAt) : Number.NaN
+    return typeof parsed.opensAt === 'string'
+      ? Date.parse(parsed.opensAt)
+      : Number.NaN
   } catch {
     return Number.NaN
   }
@@ -305,6 +307,19 @@ function boot(): void {
 
   boxEl.addEventListener('click', openGift)
   closeEl.addEventListener('click', closeGift)
+
+  // Tapping a photo lifts it aside so words underneath can be read; tap again
+  // to put it back exactly where the sender placed it.
+  const photoButtons =
+    sheetEl.querySelectorAll<HTMLButtonElement>('.sheet-photo')
+  for (const photo of photoButtons) {
+    photo.addEventListener('click', () => {
+      const lifted = photo.getAttribute('data-lifted') === 'true'
+      if (lifted) photo.removeAttribute('data-lifted')
+      else photo.setAttribute('data-lifted', 'true')
+      photo.setAttribute('aria-pressed', String(!lifted))
+    })
+  }
 
   // Subtle pointer tilt while the box is closed (disabled on touch/reduced).
   stageEl.addEventListener('pointermove', (event: PointerEvent) => {

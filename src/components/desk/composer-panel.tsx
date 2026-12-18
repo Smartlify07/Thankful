@@ -1,30 +1,13 @@
-import type { ReactNode } from 'react'
-import { useRef, useState } from 'react'
+import { SheetDecorLayer } from '@/components/studio/sheet-decor-layer'
 import { SheetDressing } from '@/components/studio/sheet-dressing'
 import { CrumpleSheet } from '@/components/studio/crumple-sheet'
 import { PaperSheet } from '@/components/studio/paper-sheet'
+import { useCrumpleToss } from '@/hooks/use-crumple-toss'
 import { getOccasion } from '@/lib/occasions'
-import type { OccasionId } from '@/lib/occasions'
 import { ComposerActions } from './composer-actions'
+import type { ComposerPanelProps } from './composer-panel.types'
 
-export type ComposerPanelProps = {
-  recipientName: string
-  senderName: string
-  body: string
-  occasion: OccasionId | null
-  onRecipientChange: (value: string) => void
-  onSenderChange: (value: string) => void
-  onBodyChange: (value: string) => void
-  canSend: boolean
-  canToss: boolean
-  isSending: boolean
-  sendError: string | null
-  premiumPrice?: string | null
-  onSend: () => void
-  onTossed: () => void
-  /** Box tray and payment status, rendered directly under the sheet. */
-  options?: ReactNode
-}
+export type { ComposerPanelProps } from './composer-panel.types'
 
 /** The paper sheet + Seal & send / Toss controls + bin. */
 export function ComposerPanel({
@@ -32,6 +15,7 @@ export function ComposerPanel({
   senderName,
   body,
   occasion,
+  decor,
   onRecipientChange,
   onSenderChange,
   onBodyChange,
@@ -39,27 +23,21 @@ export function ComposerPanel({
   canToss,
   isSending,
   sendError,
-  premiumPrice = null,
+  priceLabel = null,
   onSend,
   onTossed,
   options,
 }: ComposerPanelProps) {
-  const [tossing, setTossing] = useState(false)
-  const [binHits, setBinHits] = useState(0)
-  const paperRef = useRef<HTMLDivElement>(null)
-  const binRef = useRef<HTMLDivElement>(null)
+  const crumple = useCrumpleToss(onTossed)
   const kit = getOccasion(occasion)
-  const handleTossed = () => {
-    setTossing(false)
-    setBinHits((count) => count + 1)
-    onTossed()
-  }
 
   return (
     <section aria-label="Write your thank-you note">
       <div
-        ref={paperRef}
-        className={tossing ? 'opacity-0' : 'transition-opacity duration-150'}
+        ref={crumple.paperRef}
+        className={
+          crumple.tossing ? 'opacity-0' : 'transition-opacity duration-150'
+        }
       >
         <PaperSheet
           recipientName={recipientName}
@@ -71,28 +49,32 @@ export function ComposerPanel({
           maxLength={2000}
           tapeClassName={kit?.tapeClass}
           dressing={<SheetDressing occasion={occasion} />}
+          overlay={<SheetDecorLayer decor={decor} />}
+          armed={Boolean(decor.armedStamp)}
+          onPaperPointClick={(point) => {
+            decor.placeStampAt(point)
+          }}
+          onEmptyPaperClick={() => decor.selectPhoto(null)}
         />
       </div>
       {options}
       <ComposerActions
-        binRef={binRef}
-        binHits={binHits}
+        binRef={crumple.binRef}
+        binHits={crumple.binHits}
         canSend={canSend}
         canToss={canToss}
         isSending={isSending}
-        tossing={tossing}
+        tossing={crumple.tossing}
         sendError={sendError}
-        premiumPrice={premiumPrice}
+        priceLabel={priceLabel}
         onSend={onSend}
-        onToss={() => {
-          if (canToss && !isSending) setTossing(true)
-        }}
+        onToss={() => crumple.startToss(canToss, isSending)}
       />
       <CrumpleSheet
-        active={tossing}
-        sourceRef={paperRef}
-        targetRef={binRef}
-        onDone={handleTossed}
+        active={crumple.tossing}
+        sourceRef={crumple.paperRef}
+        targetRef={crumple.binRef}
+        onDone={crumple.handleTossed}
       />
     </section>
   )

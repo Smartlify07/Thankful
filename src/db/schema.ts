@@ -7,7 +7,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
-import type { GiftDesign } from '../lib/contracts'
+import type { GiftDesign, PhotoUpload } from '../lib/contracts'
 
 export const messages = pgTable(
   'messages',
@@ -21,6 +21,8 @@ export const messages = pgTable(
       sheet: 'classic',
       stickers: [],
     }),
+    /** Processed photo bytes, matched to `design.photos` ids. */
+    photos: jsonb('photos').$type<PhotoUpload[]>().notNull().default([]),
     ownerKeyHash: text('owner_key_hash').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()

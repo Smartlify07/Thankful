@@ -8,7 +8,7 @@ import {
 } from '@/lib/contracts'
 import type { GiftView, ShelfMessage } from '@/lib/contracts'
 import { generateGiftToken } from '@/lib/gift-token'
-import { isPremiumNote } from '@/lib/occasions'
+import { formatNaira, quoteNote } from '@/lib/occasions'
 import { hashOwnerKey } from '@/lib/owner-key'
 import { getDb } from '@/server/db'
 import { toGiftView, toShelfMessage } from '@/server/mappers/messages'
@@ -41,9 +41,15 @@ export const createMessage = createServerFn({ method: 'POST' })
     if (isRateLimited(recentCount)) throw new RateLimitError()
 
     const token = generateGiftToken()
-    if (isPremiumNote(data)) {
+    const quote = quoteNote({
+      design: data.design,
+      opensAt: data.opensAt ?? null,
+    })
+    if (quote.totalKobo > 0) {
       if (!data.orderReference) {
-        throw new PremiumRequiredError('That box needs a ₦500 payment first.')
+        throw new PremiumRequiredError(
+          `That note needs a ${formatNaira(quote.totalNaira)} payment first.`,
+        )
       }
       const sealed = await sealPremiumNote(
         db,
@@ -53,6 +59,7 @@ export const createMessage = createServerFn({ method: 'POST' })
           senderName: data.senderName,
           body: data.body,
           design: data.design,
+          photos: data.photos,
           ownerKeyHash,
           opensAt: data.opensAt ? new Date(data.opensAt) : null,
           orderReference: data.orderReference,
@@ -68,6 +75,7 @@ export const createMessage = createServerFn({ method: 'POST' })
       senderName: data.senderName,
       body: data.body,
       design: data.design,
+      photos: data.photos,
       ownerKeyHash,
     })
     return { id: row.id, token: row.token, path: `/g/${row.token}` }

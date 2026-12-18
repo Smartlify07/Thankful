@@ -135,5 +135,5 @@ Stuck or wrong orders:
 - [ ] Optional: delete the legacy `VITE_APP_*` / `APPWRITE_API_KEY` variables from all Vercel environments once you are sure nothing old uses them.
 - [ ] Keep `PAYSTACK_MOCK` off every Vercel environment, permanently (it treats every payment as successful).
 - [ ] Watch the Vercel function logs and the `orders` table for the first days. Rate limits: 30 notes created per device per hour, 12 payment attempts per device per hour.
-- [ ] Price changes live in `src/lib/occasions.ts` (`PREMIUM_PRICE_NAIRA`, read at checkout creation); changing it needs a deploy. Existing paid orders keep the amount they were created with.
+- [ ] Price changes live in `src/lib/occasions.ts` (`PREMIUM_PRICE_NAIRA` 500, `PAID_STAMP_PRICE_NAIRA` 200, `PHOTO_PRICE_NAIRA` 500; `quoteNote` adds the note's extras); changing them needs a deploy. Existing paid orders keep the amount they were created with, and an order only seals a note whose total it covers.
 - [ ] Then: Checkpoint 4 founder review (four kits, payment sheet, time lock in one batch) and the voice-notes spike (real iPhone + Android).

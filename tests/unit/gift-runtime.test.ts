@@ -63,7 +63,12 @@ describe('gift runtime — escaping and injection safety', () => {
       recipientName: hostile.recipientName,
       senderName: hostile.senderName,
       body: hostile.body,
-      design: { sheet: 'ruled', stickers: ['smiley', 'gift'] },
+      design: {
+        sheet: 'ruled',
+        stickers: ['smiley', 'gift'],
+        stamps: [],
+        photos: [],
+      },
       createdAt: hostile.createdAt,
     })
   })
@@ -140,8 +145,12 @@ describe('gift runtime — document head and security meta', () => {
 
 describe('gift runtime — design defaults and weird inputs', () => {
   it('resolves missing or weird design input to safe defaults without throwing', () => {
-    const defaults = { sheet: DEFAULT_SHEET, stickers: [...DEFAULT_STICKERS] }
-    expect(resolveDesign(undefined)).toEqual(defaults)
+    expect(resolveDesign(undefined)).toEqual({
+      sheet: DEFAULT_SHEET,
+      stickers: [...DEFAULT_STICKERS],
+      stamps: [],
+      photos: [],
+    })
     expect(DEFAULT_STICKERS.length).toBeGreaterThanOrEqual(5)
     expect(DEFAULT_STICKERS.length).toBeLessThanOrEqual(6)
 
@@ -171,11 +180,18 @@ describe('gift runtime — design defaults and weird inputs', () => {
         sheet: 'classic',
         stickers: ['star', 'star', 'bolt', 5, 'gift', 'bolt'],
       }),
-    ).toEqual({ sheet: 'classic', stickers: ['star', 'bolt', 'gift'] })
+    ).toEqual({
+      sheet: 'classic',
+      stickers: ['star', 'bolt', 'gift'],
+      stamps: [],
+      photos: [],
+    })
 
     expect(resolveDesign({ stickers: [...STICKER_IDS] })).toEqual({
       sheet: DEFAULT_SHEET,
       stickers: STICKER_IDS.slice(0, 8),
+      stamps: [],
+      photos: [],
     })
     expect(MAX_STICKERS).toBe(8)
   })
@@ -275,7 +291,12 @@ describe('gift runtime — occasion kits', () => {
   const base = { recipientName: 'Ada', senderName: 'Obi', body: 'Thank you' }
 
   it('themes the scene and badges the box for each kit', () => {
-    for (const id of ['birthday', 'wedding', 'graduation', 'newbaby'] as const) {
+    for (const id of [
+      'birthday',
+      'wedding',
+      'graduation',
+      'newbaby',
+    ] as const) {
       const html = renderGiftHtml({ ...base, design: { occasion: id } })
       expect(html).toContain(`data-occasion="${id}"`)
       expect(html).toContain('class="face-badge"')
@@ -302,6 +323,8 @@ describe('gift runtime — occasion kits', () => {
 
   it('keeps the six default stickers for a classic note without a kit', () => {
     const html = renderGiftHtml(base)
-    expect(html.match(/class="sticker s\d"/g)).toHaveLength(DEFAULT_STICKERS.length)
+    expect(html.match(/class="sticker s\d"/g)).toHaveLength(
+      DEFAULT_STICKERS.length,
+    )
   })
 })

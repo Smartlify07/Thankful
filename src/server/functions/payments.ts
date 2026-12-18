@@ -1,6 +1,10 @@
 import { createServerFn } from '@tanstack/react-start'
-import { confirmOrderInputSchema, startCheckoutInputSchema } from '@/lib/contracts'
-import { PREMIUM_CURRENCY, PREMIUM_PRICE_KOBO } from '@/lib/occasions'
+import {
+  confirmOrderInputSchema,
+  startCheckoutInputSchema,
+} from '@/lib/contracts'
+import { lockTimeProblem } from '@/lib/lock-time'
+import { PREMIUM_CURRENCY, quoteNote } from '@/lib/occasions'
 import { hashOwnerKey } from '@/lib/owner-key'
 import { getDb } from '@/server/db'
 import { paystackFromEnv } from '@/server/paystack'
@@ -23,11 +27,13 @@ import { requestOrigin } from '@/server/request-origin'
 /** Payment attempts allowed per device per hour. */
 export const CHECKOUT_RATE_LIMIT_MAX = 12
 
-export type OrderConfirmation = 'paid' | 'consumed' | 'pending' | 'failed' | 'missing'
+export type OrderConfirmation =
+  'paid' | 'consumed' | 'pending' | 'failed' | 'missing'
 
 /**
- * Starts a ₦500 payment for one premium seal. Returns an authorization URL
- * to redirect to, or null when this device already holds a paid, unused seal.
+ * Starts a payment that covers this note's paid extras (occasion box/time
+ * lock, paid stamps, photos). Returns an authorization URL to redirect to, or
+ * null when this device already holds a paid, unused order big enough.
  */
 export const startPremiumCheckout = createServerFn({ method: 'POST' })
   .validator(startCheckoutInputSchema)
@@ -35,10 +41,20 @@ export const startPremiumCheckout = createServerFn({ method: 'POST' })
     async ({
       data,
     }): Promise<{ reference: string; authorizationUrl: string | null }> => {
+      const lockProblem = lockTimeProblem(data.opensAt ?? null)
+      if (lockProblem) throw new Error(lockProblem)
+      const quote = quoteNote({
+        design: data.design,
+        opensAt: data.opensAt ?? null,
+      })
+      if (quote.totalKobo <= 0) {
+        throw new Error('There is nothing to pay for on this note.')
+      }
       const db = getDb()
       const ownerKeyHash = await hashOwnerKey(data.ownerKey)
-      const existing = await findUsableOrder(db, ownerKeyHash)
-      if (existing) return { reference: existing.reference, authorizationUrl: null }
+      const existing = await findUsableOrder(db, ownerKeyHash, quote.totalKobo)
+      if (existing)
+        return { reference: existing.reference, authorizationUrl: null }
 
       const recent = await countOrdersCreatedSince(
         db,
@@ -56,7 +72,7 @@ export const startPremiumCheckout = createServerFn({ method: 'POST' })
       const reference = newOrderReference()
       const session = await client.initialize({
         email: data.email,
-        amountKobo: PREMIUM_PRICE_KOBO,
+        amountKobo: quote.totalKobo,
         reference,
         callbackUrl: `${origin}/`,
         cancelUrl: `${origin}/`,
@@ -64,7 +80,7 @@ export const startPremiumCheckout = createServerFn({ method: 'POST' })
       await insertOrder(db, {
         reference,
         ownerKeyHash,
-        amountKobo: PREMIUM_PRICE_KOBO,
+        amountKobo: quote.totalKobo,
         currency: PREMIUM_CURRENCY,
         provider: 'paystack',
         email: data.email,

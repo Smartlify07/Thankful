@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { GiftDesign } from '@/lib/contracts'
 import { startCheckoutInputSchema } from '@/lib/contracts'
 import {
   browserStorage,
@@ -11,17 +12,19 @@ import {
 import { confirmOrder, startPremiumCheckout } from '@/server/functions/payments'
 
 export type PaidOrder = { reference: string; draftId: string }
+export type CheckoutBill = { design: GiftDesign; opensAt?: string }
 
 export const NO_PAYMENT_NOTICE =
   'That payment didn’t go through. Your note is still here as a draft.'
 export const CONFIRM_ERROR_NOTICE =
   'Couldn’t confirm your payment. Check your connection and reload — your note is still here.'
 export const SEAL_READY_NOTICE =
-  'Your ₦500 seal is ready. Pick an occasion box and it will be used when you seal.'
+  'Your payment is ready. Seal the note again to use it.'
 
 type Phase = 'idle' | 'starting' | 'resuming'
+type PendingFor = { draftId: string; bill: CheckoutBill }
 
-/** Starts a ₦500 payment and picks it up again when the sender comes back. */
+/** Starts a payment covering the note's extras and resumes it on return. */
 export function usePremiumCheckout(args: {
   ownerKey: string | null
   onPaid: (order: PaidOrder) => void
@@ -30,23 +33,28 @@ export function usePremiumCheckout(args: {
   const onPaidRef = useRef(args.onPaid)
   onPaidRef.current = args.onPaid
 
-  const [sheetFor, setSheetFor] = useState<string | null>(null)
+  const [pendingFor, setPendingFor] = useState<PendingFor | null>(null)
   const [email, setEmail] = useState(() => readCheckoutEmail(browserStorage()))
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   const start = useCallback(
-    async (draftId: string, payerEmail: string) => {
+    async (draftId: string, bill: CheckoutBill, payerEmail: string) => {
       if (!ownerKey) return
       setPhase('starting')
       setError(null)
       try {
         const result = await startPremiumCheckout({
-          data: { ownerKey, email: payerEmail },
+          data: {
+            ownerKey,
+            email: payerEmail,
+            design: bill.design,
+            ...(bill.opensAt ? { opensAt: bill.opensAt } : {}),
+          },
         })
         writeCheckoutEmail(browserStorage(), payerEmail)
-        setSheetFor(null)
+        setPendingFor(null)
         if (result.authorizationUrl) {
           writePendingCheckout(browserStorage(), {
             reference: result.reference,
@@ -72,23 +80,23 @@ export function usePremiumCheckout(args: {
   )
 
   const requestPayment = useCallback(
-    (draftId: string) => {
+    (draftId: string, bill: CheckoutBill) => {
       setError(null)
-      if (email) void start(draftId, email)
-      else setSheetFor(draftId)
+      if (email) void start(draftId, bill, email)
+      else setPendingFor({ draftId, bill })
     },
     [email, start],
   )
 
   const pay = useCallback(() => {
-    if (!sheetFor) return
+    if (!pendingFor) return
     const parsed = startCheckoutInputSchema.shape.email.safeParse(email.trim())
     if (!parsed.success) {
       setError('Add an email so Paystack can send your receipt.')
       return
     }
-    void start(sheetFor, parsed.data)
-  }, [email, sheetFor, start])
+    void start(pendingFor.draftId, pendingFor.bill, parsed.data)
+  }, [email, pendingFor, start])
 
   // A payment started earlier (back from Paystack, or the app reopened) is
   // confirmed once on mount; a paid seal is handed to the desk.
@@ -116,12 +124,12 @@ export function usePremiumCheckout(args: {
   }, [])
 
   return {
-    sheetOpen: sheetFor !== null,
+    sheetOpen: pendingFor !== null,
     email,
     setEmail,
     requestPayment,
     pay,
-    closeSheet: () => setSheetFor(null),
+    closeSheet: () => setPendingFor(null),
     starting: phase === 'starting',
     resuming: phase === 'resuming',
     error,

@@ -1,23 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ShelfMessage } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
+import { cloneDraft } from '@/lib/draft-schema'
 import { lockTimeProblem } from '@/lib/lock-time'
-import {
-  formatNaira,
-  getOccasion,
-  isPremiumNote,
-  PREMIUM_PRICE_NAIRA,
-} from '@/lib/occasions'
+import { formatNaira, getOccasion, quoteNote } from '@/lib/occasions'
 import { draftHasContent, useComposer } from './use-composer'
 import { useDrafts } from './use-drafts'
 import { useOwnerKey } from './use-owner-key'
 import { usePendingToss } from './use-pending-toss'
-import {
-  SEAL_READY_NOTICE,
-  usePremiumCheckout,
-} from './use-premium-checkout'
+import { SEAL_READY_NOTICE, usePremiumCheckout } from './use-premium-checkout'
 import type { PaidOrder } from './use-premium-checkout'
 import { useSendNote } from './use-send-note'
+import { useSheetDecor } from './use-sheet-decor'
 import { useShelf } from './use-shelf'
 
 export type { ShareNote } from './use-send-note'
@@ -26,8 +20,41 @@ export type ShelfEntry =
   | { kind: 'draft'; key: string; date: string; draft: Draft }
   | { kind: 'note'; key: string; date: string; message: ShelfMessage }
 
+export type CheckoutItem = { label: string; amount: string }
+
 function displayName(draft: Draft): string {
   return draft.recipientName.trim() || 'a no-name'
+}
+
+function quoteLines(draft: Draft): {
+  items: CheckoutItem[]
+  totalNaira: number
+} {
+  const quote = quoteNote({
+    design: draft.design,
+    opensAt: draft.opensAt ?? null,
+  })
+  const occasionLabel = getOccasion(draft.design.occasion)?.label ?? 'occasion'
+  const items: CheckoutItem[] = []
+  if (quote.boxNaira > 0) {
+    items.push({
+      label: draft.design.occasion ? `${occasionLabel} box` : 'Time lock',
+      amount: formatNaira(quote.boxNaira),
+    })
+  }
+  if (quote.stampsNaira > 0) {
+    items.push({
+      label: 'Wax & foil stamps',
+      amount: formatNaira(quote.stampsNaira),
+    })
+  }
+  if (quote.photosNaira > 0) {
+    items.push({
+      label: `Photos (${draft.design.photos?.length ?? 0})`,
+      amount: formatNaira(quote.photosNaira),
+    })
+  }
+  return { items, totalNaira: quote.totalNaira }
 }
 
 /** Desk state: composer + drafts, sent shelf, send flow, toss/undo, share. */
@@ -38,6 +65,11 @@ export function useDesk() {
   const shelf = useShelf(ownerKey)
   const toss = usePendingToss()
   const [paidOrder, setPaidOrder] = useState<PaidOrder | null>(null)
+  const decor = useSheetDecor({
+    draft: composer.draft,
+    updateDesign: composer.updateDesign,
+    updatePhotoData: composer.updatePhotoData,
+  })
 
   const draftRef = useRef(composer.draft)
   draftRef.current = composer.draft
@@ -70,8 +102,8 @@ export function useDesk() {
     notify,
   ])
 
-  // Seal & send: premium notes ask for ₦500 first, and the draft is saved
-  // to IndexedDB before the browser leaves for Paystack.
+  // Seal & send: notes with paid extras ask for the total first, and the
+  // draft is saved to IndexedDB before the browser leaves for Paystack.
   const handleSend = useCallback(async () => {
     const snapshot = draftRef.current
     if (!snapshot.recipientName.trim() || !snapshot.body.trim()) return
@@ -80,13 +112,21 @@ export function useDesk() {
       notify(lockProblem)
       return
     }
-    if (!isPremiumNote(snapshot)) {
+    const quote = quoteNote({
+      design: snapshot.design,
+      opensAt: snapshot.opensAt ?? null,
+    })
+    if (quote.totalKobo <= 0) {
       send.seal()
       return
     }
     await saveDraft(snapshot)
-    checkout.requestPayment(snapshot.id)
-  }, [saveDraft, checkout.requestPayment, send.seal, notify])
+    const bill = cloneDraft(snapshot)
+    checkout.requestPayment(snapshot.id, {
+      design: bill.design,
+      ...(bill.opensAt ? { opensAt: bill.opensAt } : {}),
+    })
+  }, [saveDraft, checkout.requestPayment, send, notify])
 
   const handleSheetTossed = useCallback(() => {
     const tossed = draftRef.current
@@ -122,18 +162,21 @@ export function useDesk() {
     [removeDraft, toss],
   )
 
-  const shareMessage = useCallback((message: ShelfMessage) => {
-    send.setShareNote({
-      recipientName: message.recipientName,
-      senderName: message.senderName,
-      body: message.body,
-      design: message.design,
-      opensAt: message.opensAt,
-      createdAt: message.createdAt,
-      token: message.token,
-      path: `/g/${message.token}`,
-    })
-  }, [send])
+  const shareMessage = useCallback(
+    (message: ShelfMessage) => {
+      send.setShareNote({
+        recipientName: message.recipientName,
+        senderName: message.senderName,
+        body: message.body,
+        design: message.design,
+        opensAt: message.opensAt,
+        createdAt: message.createdAt,
+        token: message.token,
+        path: `/g/${message.token}`,
+      })
+    },
+    [send],
+  )
 
   const tossNote = useCallback(
     (message: ShelfMessage) => {
@@ -188,6 +231,8 @@ export function useDesk() {
     Boolean(composer.draft.recipientName.trim()) &&
     Boolean(composer.draft.body.trim())
 
+  const lines = quoteLines(composer.draft)
+
   return {
     draft: composer.draft,
     updateField: composer.update,
@@ -196,11 +241,12 @@ export function useDesk() {
     opensAt: composer.draft.opensAt,
     setOpensAt: composer.setOpensAt,
     saveState: composer.saveState,
+    decor,
     canSend,
     canToss: draftHasContent(composer.draft),
-    premiumPrice: isPremiumNote(composer.draft)
-      ? formatNaira(PREMIUM_PRICE_NAIRA)
-      : null,
+    priceLabel: lines.totalNaira > 0 ? formatNaira(lines.totalNaira) : null,
+    checkoutItems: lines.items,
+    checkoutTotal: formatNaira(lines.totalNaira),
     isSending: send.isSending || checkout.starting,
     sendError: send.sendError,
     send: () => {
@@ -227,7 +273,8 @@ export function useDesk() {
     closeCheckout: checkout.closeSheet,
     checkoutBusy: checkout.starting,
     checkoutError: checkout.error,
-    occasionLabel: getOccasion(composer.draft.design.occasion)?.label ?? 'occasion',
+    occasionLabel:
+      getOccasion(composer.draft.design.occasion)?.label ?? 'occasion',
     pending: toss.pending,
     undo: toss.undo,
     dismissUndo: toss.commitPending,

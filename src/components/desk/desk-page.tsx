@@ -22,20 +22,24 @@ export function DeskPage() {
             senderName={desk.draft.senderName}
             body={desk.draft.body}
             occasion={desk.occasion}
-            onRecipientChange={(value) => desk.updateField('recipientName', value)}
+            decor={desk.decor}
+            onRecipientChange={(value) =>
+              desk.updateField('recipientName', value)
+            }
             onSenderChange={(value) => desk.updateField('senderName', value)}
             onBodyChange={(value) => desk.updateField('body', value)}
             canSend={desk.canSend}
             canToss={desk.canToss}
             isSending={desk.isSending}
             sendError={desk.sendError}
-            premiumPrice={desk.premiumPrice}
+            priceLabel={desk.priceLabel}
             onSend={desk.send}
             onTossed={desk.handleSheetTossed}
             options={
               <SheetOptions
                 occasion={desk.occasion}
                 onOccasionChange={desk.setOccasion}
+                decor={desk.decor}
                 opensAt={desk.opensAt}
                 onOpensAtChange={desk.setOpensAt}
                 disabled={desk.isSending}
@@ -56,7 +60,8 @@ export function DeskPage() {
       </DeskStage>
       {desk.checkoutOpen ? (
         <CheckoutSheet
-          occasionLabel={desk.occasionLabel}
+          items={desk.checkoutItems}
+          totalLabel={desk.checkoutTotal}
           email={desk.checkoutEmail}
           onEmailChange={desk.setCheckoutEmail}
           onPay={desk.pay}

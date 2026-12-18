@@ -10,7 +10,10 @@ import type { GiftPayload } from './types'
 export const GIFT_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
 
-/** Uncompressed HTML budget for a generated gift file (250 KB). */
+/**
+ * Uncompressed HTML budget for a generated gift file without photos (250 KB).
+ * Photos travel inline as data URLs on top of this shell (up to three).
+ */
 export const GIFT_MAX_BYTES = 250_000
 
 /**
@@ -76,11 +79,28 @@ export {
   giftOccasionKit,
   isGiftOccasionId,
 } from './occasions'
+export {
+  INK_STAMP_IDS,
+  LUXE_STAMP_IDS,
+  MAX_FREE_STAMPS,
+  MAX_STAMPS,
+  STAMP_IDS,
+  isInkStamp,
+  isLuxeStamp,
+  isStampId,
+  renderStampSvg,
+  stampDateParts,
+} from './stamps'
+export { MAX_PHOTO_DATA_URL, MAX_PHOTOS, isGiftPhotoDataUrl } from './photos'
 export type { GiftOccasionId, GiftOccasionKit } from './occasions'
+export type { StampId } from './stamps'
 export type {
   GiftDesign,
   GiftPayload,
+  GiftPhoto,
+  PhotoPlacement,
   ResolvedGiftDesign,
   SheetStyle,
+  StampPlacement,
   StickerId,
 } from './types'

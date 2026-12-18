@@ -54,6 +54,7 @@ function GiftRoute() {
             senderName: gift.senderName,
             body: gift.body,
             design: gift.design,
+            photos: gift.photoData,
             createdAt: gift.createdAt,
             opensAt: gift.opensAt ?? undefined,
           })

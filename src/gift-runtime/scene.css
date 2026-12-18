@@ -160,7 +160,12 @@ button {
         transparent 1.7px
       )
       0 0 / 16px 16px,
-    linear-gradient(160deg, var(--stage-a) 0%, var(--stage-b) 55%, var(--stage-c) 100%);
+    linear-gradient(
+      160deg,
+      var(--stage-a) 0%,
+      var(--stage-b) 55%,
+      var(--stage-c) 100%
+    );
   -webkit-user-select: none;
   user-select: none;
 }
@@ -930,6 +935,108 @@ button {
   outline-offset: 4px;
 }
 
+/* ------------------------------------------------------ stamps & photos */
+
+/* A stamp is pressed onto the sheet; x/y come from the sender's own tap. */
+.sheet-stamp {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  width: 12%;
+  min-width: 34px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(var(--r, 0deg));
+  pointer-events: none;
+}
+
+.sheet-stamp:not([data-luxe]) {
+  opacity: 0.92;
+  mix-blend-mode: multiply;
+}
+
+.sheet-stamp[data-luxe] {
+  filter: drop-shadow(1.5px 2px 0 rgba(23, 20, 28, 0.35));
+}
+
+.sheet-stamp .stamp-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* A taped snapshot print; tapping lifts it aside so the words read through. */
+.sheet-photo {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  width: var(--w, 45%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform: translate(-50%, -50%) rotate(var(--r, 0deg));
+  transform-origin: 50% 50%;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.sheet-photo .photo-print {
+  position: relative;
+  display: block;
+  padding: 5px 5px 12px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.sheet-photo .photo-print::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: -9px;
+  left: -9px;
+  width: 40%;
+  height: 16px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.25) 0 5px,
+      transparent 5px 10px
+    ),
+    var(--butter);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  transform: rotate(-24deg);
+}
+
+.sheet-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1.5px solid var(--ink);
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.sheet-photo:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.sheet-photo[data-lifted='true'] {
+  opacity: 0.12;
+  transform: translate(-50%, -50%) rotate(var(--r, 0deg)) scale(0.9);
+}
+
 /* --------------------------------------------------------------- time lock */
 
 /* Locked until a time: a countdown replaces "Tap the box". */
@@ -1033,6 +1140,12 @@ button {
   .close-btn:hover,
   .close-btn:active {
     transform: none !important;
+  }
+
+  .sheet-photo,
+  .sheet-photo[data-lifted='true'] {
+    transition: opacity 0.16s linear !important;
+    transform: translate(-50%, -50%) rotate(var(--r, 0deg)) !important;
   }
 
   .to-name-text {

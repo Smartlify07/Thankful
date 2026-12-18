@@ -1,15 +1,25 @@
 import { z } from 'zod'
 import type { StickerId } from './contracts'
+import { isLuxeStamp } from './stamps'
 
-export const OCCASION_IDS = ['birthday', 'wedding', 'graduation', 'newbaby'] as const
+export const OCCASION_IDS = [
+  'birthday',
+  'wedding',
+  'graduation',
+  'newbaby',
+] as const
 
 export type OccasionId = (typeof OCCASION_IDS)[number]
 
 export const occasionSchema = z.enum(OCCASION_IDS)
 
-/** One premium seal costs ₦500. Paystack charges in kobo, so ₦500 is 50,000. */
+/** ₦500: an occasion box or a time lock on one note. */
 export const PREMIUM_PRICE_NAIRA = 500
 export const PREMIUM_PRICE_KOBO = PREMIUM_PRICE_NAIRA * 100
+/** ₦200: unlocks the wax & foil stamp set for one note. */
+export const PAID_STAMP_PRICE_NAIRA = 200
+/** ₦500: up to three pictures on one note. */
+export const PHOTO_PRICE_NAIRA = 500
 export const PREMIUM_CURRENCY = 'NGN'
 
 /** Paystack references allow only `-`, `.` and alphanumerics. */
@@ -72,16 +82,65 @@ export function isOccasionId(value: unknown): value is OccasionId {
   return occasionSchema.safeParse(value).success
 }
 
-export function getOccasion(id: OccasionId | null | undefined): OccasionKit | null {
+export function getOccasion(
+  id: OccasionId | null | undefined,
+): OccasionKit | null {
   return OCCASIONS.find((kit) => kit.id === id) ?? null
 }
 
-/** A note is premium when it wears an occasion box or is locked in time. */
-export function isPremiumNote(input: {
-  design?: { occasion?: unknown; [key: string]: unknown } | null
+export type NoteQuoteInput = {
+  design?: {
+    occasion?: unknown
+    stamps?: unknown
+    photos?: unknown
+    [key: string]: unknown
+  } | null
   opensAt?: string | null
-}): boolean {
-  return Boolean(input.design?.occasion) || input.opensAt != null
+}
+
+export type NoteQuote = {
+  boxNaira: number
+  stampsNaira: number
+  photosNaira: number
+  totalNaira: number
+  totalKobo: number
+}
+
+/**
+ * What a note costs, derived only from what it carries:
+ * ₦500 for an occasion box (or time lock), ₦200 for any paid stamp,
+ * ₦500 for any pictures. Extras add up on one note.
+ */
+export function quoteNote(input: NoteQuoteInput): NoteQuote {
+  const design = input.design ?? {}
+  const boxNaira = design.occasion || input.opensAt ? PREMIUM_PRICE_NAIRA : 0
+
+  const stamps = Array.isArray(design.stamps) ? design.stamps : []
+  const hasLuxeStamp = stamps.some(
+    (item) =>
+      item !== null &&
+      typeof item === 'object' &&
+      isLuxeStamp((item as { stamp?: unknown }).stamp),
+  )
+  const stampsNaira = hasLuxeStamp ? PAID_STAMP_PRICE_NAIRA : 0
+  const photosNaira =
+    Array.isArray(design.photos) && design.photos.length > 0
+      ? PHOTO_PRICE_NAIRA
+      : 0
+
+  const totalNaira = boxNaira + stampsNaira + photosNaira
+  return {
+    boxNaira,
+    stampsNaira,
+    photosNaira,
+    totalNaira,
+    totalKobo: totalNaira * 100,
+  }
+}
+
+/** A note is premium when it carries any paid extra (box, lock, stamps, photos). */
+export function isPremiumNote(input: NoteQuoteInput): boolean {
+  return quoteNote(input).totalNaira > 0
 }
 
 export function formatNaira(naira: number): string {

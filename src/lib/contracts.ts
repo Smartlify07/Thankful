@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { GIFT_TOKEN_LENGTH, isGiftTokenFormat } from './gift-token'
 import { ORDER_REFERENCE_PATTERN, occasionSchema } from './occasions'
 import { OWNER_KEY_LENGTH, isOwnerKeyFormat } from './owner-key'
+import { MAX_PHOTO_DATA_URL, MAX_PHOTOS, isPhotoDataUrl } from './photos'
+import { MAX_FREE_STAMPS, MAX_STAMPS, STAMP_IDS, isInkStamp } from './stamps'
 
 export const SHEET_STYLES = ['classic', 'ruled', 'taped'] as const
 export const STICKER_IDS = [
@@ -29,16 +31,76 @@ export const MAX_BODY = 2000
 export const MAX_STICKERS = 24
 export const MAX_USER_AGENT = 200
 export const MAX_CHECKOUT_EMAIL = 254
+export const MAX_PHOTOS_PER_NOTE = MAX_PHOTOS
+export const MAX_STAMPS_PER_NOTE = MAX_STAMPS
 
 export const sheetStyleSchema = z.enum(SHEET_STYLES)
 export const stickerIdSchema = z.enum(STICKER_IDS)
+export const stampIdSchema = z.enum(STAMP_IDS)
+
+/** Where one stamp sits on the sheet. x/y are 0–1 fractions of the paper. */
+export const stampPlacementSchema = z.object({
+  id: z.uuid(),
+  stamp: stampIdSchema,
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  r: z.number().min(-45).max(45),
+})
+
+/** Where one photo sits, how big and at what tilt. w is a fraction of paper width. */
+export const photoPlacementSchema = z.object({
+  id: z.uuid(),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  w: z.number().min(0.12).max(0.85),
+  r: z.number().min(-180).max(180),
+  aspect: z.number().min(0.2).max(5),
+})
+
+/** The processed picture bytes that travel with a sealed note. */
+export const photoUploadSchema = z.object({
+  id: z.uuid(),
+  dataUrl: z
+    .string()
+    .max(MAX_PHOTO_DATA_URL)
+    .refine(isPhotoDataUrl, 'Photos must be JPEG, PNG or WebP images.'),
+})
 
 /** `occasion` is absent on classic notes; its presence makes a note premium. */
-export const giftDesignSchema = z.object({
-  sheet: sheetStyleSchema.default('classic'),
-  stickers: z.array(stickerIdSchema).max(MAX_STICKERS).prefault([]),
-  occasion: occasionSchema.optional(),
-})
+export const giftDesignSchema = z
+  .object({
+    sheet: sheetStyleSchema.default('classic'),
+    stickers: z.array(stickerIdSchema).max(MAX_STICKERS).prefault([]),
+    occasion: occasionSchema.optional(),
+    stamps: z.array(stampPlacementSchema).max(MAX_STAMPS).optional(),
+    photos: z.array(photoPlacementSchema).max(MAX_PHOTOS).optional(),
+  })
+  .superRefine((design, ctx) => {
+    const stamps = design.stamps ?? []
+    const inkCount = stamps.filter((item) => isInkStamp(item.stamp)).length
+    if (inkCount > MAX_FREE_STAMPS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['stamps'],
+        message: `Use up to ${MAX_FREE_STAMPS} free stamps on one note.`,
+      })
+    }
+    if (new Set(stamps.map((item) => item.id)).size !== stamps.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['stamps'],
+        message: 'Each stamp needs its own id.',
+      })
+    }
+    const photos = design.photos ?? []
+    if (new Set(photos.map((item) => item.id)).size !== photos.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['photos'],
+        message: 'Each photo needs its own id.',
+      })
+    }
+  })
 
 export const DEFAULT_GIFT_DESIGN: GiftDesign = {
   sheet: 'classic',
@@ -73,17 +135,34 @@ const bodySchema = z
   .min(1, 'Write a little something first.')
   .max(MAX_BODY, `Keep the note under ${MAX_BODY} characters.`)
 
-export const createMessageInputSchema = z.object({
-  ownerKey: ownerKeySchema,
-  recipientName: recipientNameSchema,
-  senderName: senderNameSchema.default(''),
-  body: bodySchema,
-  design: giftDesignSchema.prefault({}),
-  /** When set, the box stays shut until this time. Premium. */
-  opensAt: z.iso.datetime().optional(),
-  /** The paid, unused order that pays for a premium note. */
-  orderReference: z.string().regex(ORDER_REFERENCE_PATTERN).optional(),
-})
+export const createMessageInputSchema = z
+  .object({
+    ownerKey: ownerKeySchema,
+    recipientName: recipientNameSchema,
+    senderName: senderNameSchema.default(''),
+    body: bodySchema,
+    design: giftDesignSchema.prefault({}),
+    /** Processed photo bytes, matched one-to-one with `design.photos`. */
+    photos: z.array(photoUploadSchema).max(MAX_PHOTOS).prefault([]),
+    /** When set, the box stays shut until this time. Premium. */
+    opensAt: z.iso.datetime().optional(),
+    /** The paid, unused order that pays for a premium note. */
+    orderReference: z.string().regex(ORDER_REFERENCE_PATTERN).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const layoutIds = (data.design.photos ?? []).map((photo) => photo.id).sort()
+    const uploadIds = data.photos.map((photo) => photo.id).sort()
+    if (
+      layoutIds.length !== uploadIds.length ||
+      layoutIds.some((id, index) => id !== uploadIds[index])
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['photos'],
+        message: 'Photos and their placement do not match.',
+      })
+    }
+  })
 
 /**
  * Public gift payload. Deliberately excludes id, owner_key_hash, open_count,
@@ -95,6 +174,7 @@ export const giftViewSchema = z.object({
   senderName: z.string().max(MAX_SENDER_NAME),
   body: z.string().min(1).max(MAX_BODY),
   design: giftDesignSchema,
+  photoData: z.array(photoUploadSchema).max(MAX_PHOTOS).default([]),
   createdAt: z.iso.datetime(),
   opensAt: z.iso.datetime().nullable(),
   firstOpenedAt: z.iso.datetime().nullable(),
@@ -136,10 +216,12 @@ export const deleteMyMessageInputSchema = z.object({
   id: z.uuid(),
 })
 
-/** Starts a ₦500 payment. Paystack needs an email to create one. */
+/** Starts a payment for whatever paid extras the note carries. */
 export const startCheckoutInputSchema = z.object({
   ownerKey: ownerKeySchema,
   email: z.email().max(MAX_CHECKOUT_EMAIL),
+  design: giftDesignSchema.prefault({}),
+  opensAt: z.iso.datetime().optional(),
 })
 
 /** Asks what happened to a payment that was started earlier. */
@@ -149,6 +231,9 @@ export const confirmOrderInputSchema = z.object({
 
 export type SheetStyle = (typeof SHEET_STYLES)[number]
 export type StickerId = (typeof STICKER_IDS)[number]
+export type StampPlacement = z.infer<typeof stampPlacementSchema>
+export type PhotoPlacement = z.infer<typeof photoPlacementSchema>
+export type PhotoUpload = z.infer<typeof photoUploadSchema>
 export type GiftDesign = z.infer<typeof giftDesignSchema>
 export type GiftDesignInput = z.input<typeof giftDesignSchema>
 /** Caller-facing input (optional fields may be omitted). */
@@ -166,6 +251,8 @@ const FIELD_LABELS: Record<string, string> = {
   body: 'Note',
   design: 'Design',
   occasion: 'Box',
+  photos: 'Photos',
+  stamps: 'Stamps',
   opensAt: 'Opening time',
   orderReference: 'Payment',
   email: 'Email',

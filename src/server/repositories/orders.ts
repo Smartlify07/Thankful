@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { and, asc, count, eq, gt, inArray } from 'drizzle-orm'
+import { and, asc, count, eq, gt, gte, inArray } from 'drizzle-orm'
 import { orders } from '@/db/schema'
 import type { Order } from '@/db/schema'
 import type { getDb } from '@/server/db'
@@ -43,16 +43,21 @@ export async function findOrderByReference(
   return rows.at(0) ?? null
 }
 
-/** The oldest paid, unconsumed order on this device, if any. */
+/** The oldest paid, unconsumed order on this device that covers `minKobo`. */
 export async function findUsableOrder(
   db: Db,
   ownerKeyHash: string,
+  minKobo: number,
 ): Promise<Order | null> {
   const rows = await db
     .select()
     .from(orders)
     .where(
-      and(eq(orders.ownerKeyHash, ownerKeyHash), eq(orders.status, 'paid')),
+      and(
+        eq(orders.ownerKeyHash, ownerKeyHash),
+        eq(orders.status, 'paid'),
+        gte(orders.amountKobo, minKobo),
+      ),
     )
     .orderBy(asc(orders.createdAt))
     .limit(1)
@@ -77,7 +82,10 @@ export async function markOrderPaid(
   return rows.length > 0
 }
 
-export async function markOrderFailed(db: Db, reference: string): Promise<void> {
+export async function markOrderFailed(
+  db: Db,
+  reference: string,
+): Promise<void> {
   await db
     .update(orders)
     .set({ status: 'failed' })

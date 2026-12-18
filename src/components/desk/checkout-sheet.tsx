@@ -1,18 +1,15 @@
 import { CreditCard, LoaderCircle } from 'lucide-react'
 import { ArcadeButton } from '@/components/studio/arcade-button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { CheckoutSummary } from './checkout-summary'
 
 const SHEET_CLASS =
   'gap-0 overflow-y-auto rounded-[18px] border-2 border-ink bg-paper p-0 text-ink shadow-hard sm:max-w-md'
 
 export type CheckoutSheetProps = {
-  occasionLabel: string
+  items: ReadonlyArray<{ label: string; amount: string }>
+  totalLabel: string
   email: string
   onEmailChange: (value: string) => void
   onPay: () => void
@@ -21,9 +18,10 @@ export type CheckoutSheetProps = {
   error: string | null
 }
 
-/** The one place a sender gives an email: paying ₦500 for an occasion box. */
+/** The one place a sender gives an email: paying for a note's paid extras. */
 export function CheckoutSheet({
-  occasionLabel,
+  items,
+  totalLabel,
   email,
   onEmailChange,
   onPay,
@@ -39,15 +37,7 @@ export function CheckoutSheet({
       }}
     >
       <DialogContent showCloseButton={false} className={SHEET_CLASS}>
-        <div className="border-b-2 border-ink bg-butter px-6 py-5">
-          <DialogTitle className="font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] text-ink">
-            Pay ₦500 for the {occasionLabel} box
-          </DialogTitle>
-          <DialogDescription className="mt-1 font-sans text-sm font-medium leading-relaxed text-ink/80">
-            Paystack takes it from here — card, bank transfer or USSD. Your note
-            is saved on this device and will be waiting when you get back.
-          </DialogDescription>
-        </div>
+        <CheckoutSummary items={items} totalLabel={totalLabel} />
         <div className="space-y-4 px-6 py-5">
           <div>
             <label
@@ -72,7 +62,12 @@ export function CheckoutSheet({
               }}
             />
           </div>
-          <ArcadeButton variant="primary" className="w-full" onClick={onPay} disabled={busy}>
+          <ArcadeButton
+            variant="primary"
+            className="w-full"
+            onClick={onPay}
+            disabled={busy}
+          >
             {busy ? (
               <LoaderCircle aria-hidden="true" className="animate-spin" />
             ) : (
@@ -88,7 +83,12 @@ export function CheckoutSheet({
               {error}
             </p>
           ) : null}
-          <ArcadeButton variant="outline" className="w-full" onClick={onClose} disabled={busy}>
+          <ArcadeButton
+            variant="outline"
+            className="w-full"
+            onClick={onClose}
+            disabled={busy}
+          >
             Not now
           </ArcadeButton>
         </div>

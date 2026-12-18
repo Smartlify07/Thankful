@@ -1,6 +1,14 @@
-import type { GiftPayload, ResolvedGiftDesign, StickerId } from './types'
+import type {
+  GiftPayload,
+  GiftPhoto,
+  PhotoPlacement,
+  ResolvedGiftDesign,
+  StampPlacement,
+  StickerId,
+} from './types'
 import { MAX_STICKERS } from './types'
 import { giftOccasionKit } from './occasions'
+import { isLuxeStamp, renderStampSvg } from './stamps'
 import { renderStickerSvg } from './stickers'
 
 /** Escapes a value for use in HTML text and double-quoted attributes. */
@@ -57,6 +65,53 @@ export function renderBodyHtml(body: string): string {
         : `<p class="sheet-p">${escapeHtml(line)}</p>`,
     )
     .join('\n          ')
+}
+
+function renderStampsHtml(
+  stamps: ReadonlyArray<StampPlacement>,
+  date?: string,
+): string {
+  return stamps
+    .map((stamp) => {
+      const kind = isLuxeStamp(stamp.stamp) ? ' data-luxe="true"' : ''
+      return (
+        `<span class="sheet-stamp"${kind} aria-hidden="true" ` +
+        `style="left:${pct(stamp.x)};top:${pct(stamp.y)};--r:${deg(stamp.r)}">` +
+        `${renderStampSvg(stamp.stamp, date)}</span>`
+      )
+    })
+    .join('\n        ')
+}
+
+function renderPhotosHtml(
+  photos: ReadonlyArray<PhotoPlacement>,
+  photoData: ReadonlyArray<GiftPhoto>,
+): string {
+  const dataById = new Map(photoData.map((photo) => [photo.id, photo.dataUrl]))
+  const rendered: Array<string> = []
+  for (const photo of photos) {
+    const dataUrl = dataById.get(photo.id)
+    if (!dataUrl) continue
+    const number = rendered.length + 1
+    const label = `Photo ${number}, tap to lift it aside to read underneath`
+    rendered.push(
+      `<button class="sheet-photo" type="button" aria-pressed="false" ` +
+        `aria-label="${escapeHtml(label)}" ` +
+        `style="left:${pct(photo.x)};top:${pct(photo.y)};--w:${pct(photo.w)};--r:${deg(photo.r)}">` +
+        `<span class="photo-print">` +
+        `<img src="${escapeHtml(dataUrl)}" alt="" style="aspect-ratio:${photo.aspect}" draggable="false">` +
+        '</span></button>',
+    )
+  }
+  return rendered.join('\n        ')
+}
+
+function pct(fraction: number): string {
+  return `${Math.round(fraction * 10000) / 100}%`
+}
+
+function deg(degrees: number): string {
+  return `${Math.round(degrees * 10) / 10}deg`
 }
 
 /** Sticker positions around the box: eight slots, each with its own home. */
@@ -141,6 +196,10 @@ export function renderSheetHtml(
       ? `\n        <p class="sheet-sign">— ${escapeHtml(sender)}</p>`
       : ''
   const bodyHtml = renderBodyHtml(payload.body)
+  const stampsHtml = renderStampsHtml(design.stamps, payload.createdAt)
+  const photosHtml = renderPhotosHtml(design.photos, payload.photos ?? [])
+  const decorHtml = [stampsHtml, photosHtml].filter(Boolean).join('\n        ')
+  const decor = decorHtml ? `\n        ${decorHtml}` : ''
 
   return (
     '<section class="sheet-wrap" id="gift-sheet-wrap" aria-hidden="true" inert>\n' +
@@ -149,7 +208,7 @@ export function renderSheetHtml(
     `      <article class="sheet" id="gift-sheet" data-sheet="${design.sheet}" tabindex="-1">\n` +
     `        <h1 class="sheet-to">To ${name},</h1>\n` +
     `        <div class="sheet-body">\n          ${bodyHtml}\n        </div>${signature}\n` +
-    '        <p class="sheet-footer">Sent with Thankful</p>\n' +
+    `        <p class="sheet-footer">Sent with Thankful</p>${decor}\n` +
     '      </article>\n' +
     '    </div>\n' +
     '    <button class="close-btn" id="gift-close" type="button">Close</button>\n' +
