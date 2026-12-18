@@ -102,7 +102,26 @@ Fonts are self-hosted through `@fontsource` (PWA/offline safe) — never a CDN i
 
 Plain, warm, specific. Sentence case for UI. Allowed exclamations only on celebration moments ("Sealed!"). No emoji labels in chrome (stickers are SVG art, not emoji). Error copy names the next action ("Couldn't seal that — check your connection and try again.").
 
+## Occasion boxes (premium, ₦500)
+
+Four kits recolour the gift box through CSS variables on the scene root (`data-occasion`). Ink outlines, hard shadows and the 3D box are unchanged.
+
+| Kit | Box | Ribbon | Badge | Stage |
+|---|---|---|---|---|
+| Birthday | coral | butter | cake | coral |
+| Wedding | cream | cobalt | rings | cobalt (default) |
+| Graduation | mint | ink | cap | green |
+| New baby | sky | coral | pram | light sky (ink hint text) |
+
+- **Box tray:** five die-cut sticker tiles under the sheet (Classic · free, then the four kits at ₦500). Selected tile is butter. Mono price stamps are the one place mono type is allowed.
+- **Sheet preview:** the kit's washi tape colour plus three kit stickers around the sheet while it is picked.
+- **Seal button:** `Seal & send` becomes `Seal & send · ₦500`.
+- **Payment sheet:** the only place a sender types an email (Paystack requires one). Butter header, one input, `Continue to payment`.
+- **Time lock:** an `Opens right away` outline chip; opting in reveals a native date-time picker inside a paper tile. Shelf pill `Locked` (sky) until the box opens.
+
 ## Decision log (append-only)
+
+- **2026-12-17 · Occasion boxes ship at ₦500 per note** — Paid per note, not by subscription. Paystack hosted checkout (redirect + server-side verify); an order is consumed atomically when the premium note is inserted. A simulated Paystack (`PAYSTACK_MOCK=1`, local/e2e only) stands in until a real key exists. Time lock is a delight feature, not security (the offline `.html` uses the reader's clock and carries the note).
 
 - **2026-12-16 · Checkpoint 1** — User chose Direction B · Paper Arcade from three presented directions. Locked palette, type (Bricolage Grotesque / Space Grotesk / Caveat), hard-shadow surface language, box/sticker style, motion values.
 - **2026-12-16 · shadcn base** — components.json stays `radix-nova` (scaffold default) with Paper Arcade tokens overriding the neutral theme; direction reference page used Maia/Lyra-style playfulness. Deviation recorded: base style ≠ Maia because the CLI preset was `nova`; tokens make it Paper Arcade.
