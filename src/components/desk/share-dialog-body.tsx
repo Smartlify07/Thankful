@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Download, LoaderCircle } from 'lucide-react'
 import { ArcadeButton } from '@/components/studio/arcade-button'
 import {
@@ -7,9 +6,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { ShareNote } from '@/hooks/use-desk'
+import { useGiftDownload } from '@/hooks/use-gift-download'
 import { giftUrl } from '@/lib/format'
-import { downloadGiftFile } from '@/lib/gift-download'
+import { formatLockTime, isLockedUntil } from '@/lib/lock-time'
+import { getOccasion } from '@/lib/occasions'
 import { ShareLinkActions } from './share-link-actions'
+import { ShareLinkField } from './share-link-field'
 
 export type ShareDialogBodyProps = {
   note: ShareNote
@@ -18,58 +20,35 @@ export type ShareDialogBodyProps = {
 
 /** Sealed header, gift link, share actions and offline file download. */
 export function ShareDialogBody({ note, onClose }: ShareDialogBodyProps) {
-  const [downloading, setDownloading] = useState(false)
-  const [downloadError, setDownloadError] = useState<string | null>(null)
+  const { downloading, downloadError, handleDownload } = useGiftDownload(note)
   const url = giftUrl(note.path)
-
-  const handleDownload = async () => {
-    setDownloading(true)
-    setDownloadError(null)
-    try {
-      await downloadGiftFile(note)
-    } catch {
-      setDownloadError('Couldn’t build the file — try the link instead.')
-    } finally {
-      setDownloading(false)
-    }
-  }
+  const kit = getOccasion(note.design.occasion ?? null)
 
   return (
     <>
       <div className="border-b-2 border-ink bg-butter px-6 py-5">
-        <DialogTitle className="font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] text-ink">
+        <DialogTitle className="font-display text-2xl leading-tight font-extrabold tracking-[-0.03em] text-ink">
           Sealed for {note.recipientName}
         </DialogTitle>
-        <DialogDescription className="mt-1 font-sans text-sm font-medium leading-relaxed text-ink/80">
-          Send the link, or hand over the gift file. Either way, they get a box
-          to tap open.
+        <DialogDescription className="mt-1 font-sans text-sm leading-relaxed font-medium text-ink/80">
+          {kit
+            ? `They’ll open a ${kit.label.toLowerCase()} box packed with stickers.`
+            : 'They get a box to tap open.'}{' '}
+          {note.opensAt && isLockedUntil(note.opensAt)
+            ? `It stays shut until ${formatLockTime(note.opensAt)} — they’ll see a countdown until then. `
+            : ''}
+          Send the link, or hand over the gift file.
         </DialogDescription>
       </div>
 
       <div className="space-y-4 px-6 py-5">
-        <div>
-          <label
-            htmlFor="gift-link"
-            className="mb-1.5 block font-sans text-xs font-semibold text-muted-foreground"
-          >
-            Gift link
-          </label>
-          <input
-            id="gift-link"
-            type="text"
-            readOnly
-            value={url}
-            onFocus={(event) => event.currentTarget.select()}
-            className="h-12 w-full rounded-[10px] border-2 border-ink bg-background px-3 font-sans text-sm font-medium text-ink selection:bg-butter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2"
-          />
-        </div>
-
+        <ShareLinkField url={url} />
         <ShareLinkActions url={url} recipientName={note.recipientName} />
 
         <ArcadeButton
           variant="ink"
           className="w-full"
-          onClick={handleDownload}
+          onClick={() => void handleDownload()}
           disabled={downloading}
         >
           {downloading ? (
@@ -80,11 +59,14 @@ export function ShareDialogBody({ note, onClose }: ShareDialogBodyProps) {
           Download gift file (.html)
         </ArcadeButton>
         {downloadError ? (
-          <p role="alert" className="rounded-[8px] border-2 border-coral px-2.5 py-1.5 font-sans text-sm font-semibold text-ink">
+          <p
+            role="alert"
+            className="rounded-[8px] border-2 border-coral px-2.5 py-1.5 font-sans text-sm font-semibold text-ink"
+          >
             {downloadError}
           </p>
         ) : null}
-        <p className="font-sans text-xs font-medium leading-relaxed text-muted-foreground">
+        <p className="font-sans text-xs leading-relaxed font-medium text-muted-foreground">
           The file works offline — double-click it and the box is right there.
         </p>
 

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { clearActiveDraft, readActiveDraft } from '@/lib/active-draft'
+import { browserStorage } from '@/lib/checkout-state'
 import type { Draft } from '@/lib/draft-schema'
 import {
   deleteDraft,
@@ -58,6 +60,8 @@ export function useDrafts(): UseDraftsResult {
     if (!isDraftsAvailable()) return
     try {
       await deleteDraft(id)
+      const storage = browserStorage()
+      if (readActiveDraft(storage)?.id === id) clearActiveDraft(storage)
       setDrafts((current) => current.filter((item) => item.id !== id))
     } catch {
       // Leave the draft in place so it can be retried.

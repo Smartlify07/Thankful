@@ -49,6 +49,58 @@ const STICKER_INNER: Record<StickerId, string> = {
     '<rect class="coral" x="11" y="15.6" width="22" height="5.8" rx="2"/>' +
     '<path class="mark" d="M22 15.8V32.4"/>' +
     '<path class="mark" d="M22 15.6c-1.6-4.4-7.2-4.8-7.2-1.6 0 2.4 3.6 2.2 7.2 1.6zm0 0c1.6-4.4 7.2-4.8 7.2-1.6 0 2.4-3.6 2.2-7.2 1.6z"/>',
+  // butter circle + cream cake with coral icing and three candles
+  cake:
+    '<circle class="bg" cx="22" cy="22" r="20" fill="#FFD34E"/>' +
+    '<rect class="cream" x="13" y="23" width="18" height="10" rx="2"/>' +
+    '<path class="coral" d="M13 23h18v3.2c-1.5 0-1.5 2-3 2s-1.5-2-3-2-1.5 2-3 2-1.5-2-3-2-1.5 2-3 2-1.5-2-3-2z"/>' +
+    '<path class="mark" d="M17 17.5v5M22 16.5v6M27 17.5v5"/>' +
+    '<circle class="coral" cx="17" cy="14.8" r="1.5"/><circle class="coral" cx="22" cy="13.6" r="1.5"/>' +
+    '<circle class="coral" cx="27" cy="14.8" r="1.5"/>',
+  // coral circle + cream balloon on a string
+  balloon:
+    '<circle class="bg" cx="22" cy="22" r="20" fill="#FF5A4A"/>' +
+    '<path class="cream" d="M22 9c5.2 0 8.6 3.8 8.6 8.6 0 5.2-4.4 9.6-8.6 9.6s-8.6-4.4-8.6-9.6C13.4 12.8 16.8 9 22 9z"/>' +
+    '<path class="ink" d="M20.4 27h3.2L22 29.8z"/>' +
+    '<path class="mark mark-thin" d="M22 30c-1.6 2.4 1.6 3.6 0 6.2M18.6 14.2c-1.2.8-2 1.9-2.3 3.2"/>',
+  // butter circle + striped candle with a coral flame
+  candle:
+    '<circle class="bg" cx="22" cy="22" r="20" fill="#FFD34E"/>' +
+    '<path class="coral" d="M22 6.4c1.7 2.1 2.5 3.3 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1.2.8-2.4 2.5-4.5z"/>' +
+    '<path class="mark" d="M22 13.2v2.6"/>' +
+    '<rect class="cream" x="18" y="15.8" width="8" height="18.2" rx="1.6"/>' +
+    '<path class="mark mark-thin" d="M18 22.4h8M18 27.6h8"/>',
+  // sky circle + two interlocked rings and a sparkle
+  rings:
+    '<circle class="bg" cx="22" cy="22" r="20" fill="#62C8FF"/>' +
+    '<circle class="mark" cx="18.4" cy="23.4" r="6.4"/><circle class="mark" cx="25.6" cy="23.4" r="6.4"/>' +
+    '<path class="ink" d="M22 9.2l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
+  // butter circle + ink mortarboard with a tassel
+  cap:
+    '<circle class="bg" cx="22" cy="22" r="20" fill="#FFD34E"/>' +
+    '<path class="ink" d="M22 13.4 36 19.8l-14 6.4L8 19.8z"/>' +
+    '<path class="mark" d="M14.8 22.4v4.2c0 1.9 3.2 3.4 7.2 3.4s7.2-1.5 7.2-3.4v-4.2M32.6 21.2v5.8"/>' +
+    '<circle class="ink" cx="32.6" cy="28.6" r="1.6"/>',
+  // mint circle + rolled certificate with a coral ribbon
+  scroll:
+    '<circle class="bg" cx="22" cy="22" r="20" fill="#74E0B5"/>' +
+    '<rect class="cream" x="11.4" y="14.6" width="21.2" height="14" rx="2"/>' +
+    '<rect class="cream" x="9.4" y="13" width="4.4" height="17.2" rx="2.2"/>' +
+    '<rect class="cream" x="30.2" y="13" width="4.4" height="17.2" rx="2.2"/>' +
+    '<path class="mark mark-thin" d="M16.2 19.2h11.6M16.2 22.6h7.6"/>' +
+    '<path class="coral" d="M22 28.4v5.4l2.4-1.7 2.4 1.7v-5.4z"/>',
+  // butter circle + cream pram with a sky hood
+  pram:
+    '<circle class="bg" cx="22" cy="22" r="20" fill="#FFD34E"/>' +
+    '<path class="sky" d="M14.8 20.4c0-4 3.3-7.2 7.3-7.2h5.1v7.2z"/>' +
+    '<path class="cream" d="M10.6 20.4h16.4c4 0 7.2 3 7.6 7H14.8c-2.6 0-4.2-3.3-4.2-7z"/>' +
+    '<circle class="mark" cx="19.2" cy="32.4" r="3.2"/>' +
+    '<path class="mark" d="M31.6 21.4l3-5h2.2"/>',
+  // sky circle + cream cloud with three drops
+  cloud:
+    '<circle class="bg" cx="22" cy="22" r="20" fill="#62C8FF"/>' +
+    '<path class="cream" d="M14 29.2a4.6 4.6 0 0 1-.6-9.2 6.4 6.4 0 0 1 12.5-2 5.2 5.2 0 0 1 4.3 11.2z"/>' +
+    '<path class="mark mark-thin" d="M16.6 32.6v2M22 32.6v2M27.4 32.6v2"/>',
 }
 
 /** Inline SVG markup for one sticker. No external references, no ids. */

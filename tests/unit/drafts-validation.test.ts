@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DRAFT_LIMITS,
+  cloneDraft,
   createEmptyDraft,
   draftSchema,
   giftDesignSchema,
@@ -46,7 +47,10 @@ describe('giftDesignSchema', () => {
     ).toBe(false)
     expect(
       giftDesignSchema.safeParse({
-        stickers: Array.from({ length: DRAFT_LIMITS.stickers + 1 }, () => 'heart'),
+        stickers: Array.from(
+          { length: DRAFT_LIMITS.stickers + 1 },
+          () => 'heart',
+        ),
       }).success,
     ).toBe(false)
   })
@@ -95,9 +99,9 @@ describe('draftSchema', () => {
   })
 
   it('requires a uuid id and ISO timestamps', () => {
-    expect(draftSchema.safeParse(validDraft({ id: 'not-a-uuid' })).success).toBe(
-      false,
-    )
+    expect(
+      draftSchema.safeParse(validDraft({ id: 'not-a-uuid' })).success,
+    ).toBe(false)
     expect(
       draftSchema.safeParse(validDraft({ createdAt: 'yesterday' })).success,
     ).toBe(false)
@@ -174,7 +178,10 @@ describe('normalizeDraft', () => {
       recipientName: 'r'.repeat(DRAFT_LIMITS.name + 1),
       senderName: 99,
       body: 'b'.repeat(DRAFT_LIMITS.body + 1),
-      design: { sheet: 'neon', stickers: ['heart', 7, '', 'x'.repeat(40), 'star'] },
+      design: {
+        sheet: 'neon',
+        stickers: ['heart', 7, '', 'x'.repeat(40), 'star'],
+      },
       createdAt: 'not-a-date',
       updatedAt: 'also-not-a-date',
     })
@@ -182,7 +189,10 @@ describe('normalizeDraft', () => {
     expect(draft.recipientName).toBe('')
     expect(draft.senderName).toBe('')
     expect(draft.body).toBe('')
-    expect(draft.design).toEqual({ sheet: 'classic', stickers: ['heart', 'star'] })
+    expect(draft.design).toEqual({
+      sheet: 'classic',
+      stickers: ['heart', 'star'],
+    })
     expect('strip' in draft).toBe(false)
     expect(draftSchema.safeParse(draft).success).toBe(true)
     expect(Number.isNaN(Date.parse(draft.createdAt))).toBe(false)
@@ -198,6 +208,108 @@ describe('normalizeDraft', () => {
     })
     expect(draft.design.sheet).toBe('ruled')
     expect(draft.design.stickers).toHaveLength(DRAFT_LIMITS.stickers)
+  })
+})
+
+describe('stamps, photos and photo bytes in drafts', () => {
+  const uuid = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const dataUrl = `data:image/jpeg;base64,${'A'.repeat(40)}`
+  const stamp = (n: number, kind: string) => ({
+    id: uuid(n),
+    stamp: kind,
+    x: 0.5,
+    y: 0.5,
+    r: 0,
+  })
+  const photo = (n: number) => ({
+    id: uuid(n),
+    x: 0.5,
+    y: 0.5,
+    w: 0.4,
+    r: 0,
+    aspect: 1.5,
+  })
+
+  it('keeps valid art and drops overflow ink stamps, junk and bad photo bytes', () => {
+    const draft = normalizeDraft({
+      design: {
+        sheet: 'taped',
+        stickers: ['heart', 'nope'],
+        stamps: [
+          stamp(1, 'heart'),
+          stamp(2, 'star'),
+          stamp(3, 'flower'),
+          stamp(4, 'bolt'),
+          stamp(5, 'wax-heart'),
+          stamp(5, 'wax-star'),
+          { id: uuid(6), stamp: 'nope', x: 0.5, y: 0.5, r: 0 },
+          { id: uuid(7), stamp: 'heart', x: 9, y: 0.5, r: 0 },
+        ],
+        photos: [photo(10), photo(11), photo(12), photo(13), photo(10)],
+      },
+      photoData: {
+        [uuid(10)]: dataUrl,
+        [uuid(13)]: dataUrl,
+        [uuid(99)]: dataUrl,
+        [uuid(11)]: 'https://evil.test/x.jpg',
+      },
+    })
+    expect(draft.design.sheet).toBe('taped')
+    expect(draft.design.stickers).toEqual(['heart'])
+    expect(draft.design.stamps?.map((s) => s.id)).toEqual([
+      uuid(1),
+      uuid(2),
+      uuid(3),
+      uuid(5),
+    ])
+    expect(draft.design.photos?.map((p) => p.id)).toEqual([
+      uuid(10),
+      uuid(11),
+      uuid(12),
+    ])
+    expect(draft.photoData).toEqual({ [uuid(10)]: dataUrl })
+    expect(draftSchema.safeParse(draft).success).toBe(true)
+  })
+
+  it('omits stamps/photos/photoData keys when there is no art', () => {
+    const draft = normalizeDraft({
+      design: { sheet: 'classic', stickers: [], stamps: [], photos: [] },
+      photoData: {},
+    })
+    expect(draft.design).toEqual({ sheet: 'classic', stickers: [] })
+    expect('photoData' in draft).toBe(false)
+  })
+
+  it('validates photo data keys and caps them at three in the draft schema', () => {
+    const base = createEmptyDraft()
+    expect(
+      draftSchema.safeParse({ ...base, photoData: { nope: dataUrl } }).success,
+    ).toBe(false)
+    expect(
+      draftSchema.safeParse({
+        ...base,
+        photoData: Object.fromEntries(
+          [1, 2, 3, 4].map((n) => [uuid(n), dataUrl]),
+        ),
+      }).success,
+    ).toBe(false)
+  })
+
+  it('cloneDraft deep-copies stamps, photos and photo bytes', () => {
+    const draft = normalizeDraft({
+      design: { stamps: [stamp(1, 'wax-heart')], photos: [photo(2)] },
+      photoData: { [uuid(2)]: dataUrl },
+    })
+    const copy = cloneDraft(draft)
+    expect(copy).toEqual(draft)
+    copy.design.stamps![0].x = 0.9
+    copy.design.photos![0].w = 0.2
+    copy.photoData![uuid(2)] = dataUrl
+    copy.photoData = {}
+    expect(draft.design.stamps![0].x).toBe(0.5)
+    expect(draft.design.photos![0].w).toBe(0.4)
+    expect(draft.photoData?.[uuid(2)]).toBe(dataUrl)
   })
 })
 

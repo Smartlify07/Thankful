@@ -15,6 +15,20 @@
       "when": 1797412431213,
       "tag": "0001_quick_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797538626726,
+      "tag": "0002_flat_leo",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797611702303,
+      "tag": "0003_round_killmonger",
+      "breakpoints": true
     }
   ]
 }

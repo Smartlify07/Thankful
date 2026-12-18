@@ -1,8 +1,10 @@
 import { DeskStage } from '@/components/studio/desk-stage'
 import { useDesk } from '@/hooks/use-desk'
+import { CheckoutSheet } from './checkout-sheet'
 import { ComposerPanel } from './composer-panel'
 import { DeskHeader } from './desk-header'
 import { ShareDialog } from './share-dialog'
+import { SheetOptions } from './sheet-options'
 import { ShelfPanel } from './shelf-panel'
 import { UndoBar } from './undo-bar'
 
@@ -19,15 +21,31 @@ export function DeskPage() {
             recipientName={desk.draft.recipientName}
             senderName={desk.draft.senderName}
             body={desk.draft.body}
-            onRecipientChange={(value) => desk.updateField('recipientName', value)}
+            occasion={desk.occasion}
+            decor={desk.decor}
+            onRecipientChange={(value) =>
+              desk.updateField('recipientName', value)
+            }
             onSenderChange={(value) => desk.updateField('senderName', value)}
             onBodyChange={(value) => desk.updateField('body', value)}
             canSend={desk.canSend}
             canToss={desk.canToss}
             isSending={desk.isSending}
             sendError={desk.sendError}
+            priceLabel={desk.priceLabel}
             onSend={desk.send}
             onTossed={desk.handleSheetTossed}
+            options={
+              <SheetOptions
+                occasion={desk.occasion}
+                onOccasionChange={desk.setOccasion}
+                decor={desk.decor}
+                opensAt={desk.opensAt}
+                onOpensAtChange={desk.setOpensAt}
+                disabled={desk.isSending}
+                notice={desk.notice}
+              />
+            }
           />
           <ShelfPanel
             entries={desk.shelfEntries}
@@ -40,6 +58,18 @@ export function DeskPage() {
           />
         </div>
       </DeskStage>
+      {desk.checkoutOpen ? (
+        <CheckoutSheet
+          items={desk.checkoutItems}
+          totalLabel={desk.checkoutTotal}
+          email={desk.checkoutEmail}
+          onEmailChange={desk.setCheckoutEmail}
+          onPay={desk.pay}
+          onClose={desk.closeCheckout}
+          busy={desk.checkoutBusy}
+          error={desk.checkoutError}
+        />
+      ) : null}
       <ShareDialog note={desk.shareNote} onClose={desk.closeShare} />
       <UndoBar
         pending={desk.pending}

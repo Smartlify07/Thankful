@@ -1,10 +1,13 @@
 import { BookOpen, Share2, Trash2 } from 'lucide-react'
 import { ArcadeButton } from '@/components/studio/arcade-button'
+import { OccasionTag } from '@/components/studio/occasion-tag'
 import { StatusPill } from '@/components/studio/status-pill'
+import type { NoteStatus } from '@/components/studio/status-pill'
 import type { ShelfEntry } from '@/hooks/use-desk'
 import type { ShelfMessage } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
 import { excerpt, formatShortDate } from '@/lib/format'
+import { isLockedUntil } from '@/lib/lock-time'
 
 export type ShelfEntryCardProps = {
   entry: ShelfEntry
@@ -27,17 +30,24 @@ export function ShelfEntryCard({
     ? entry.draft.recipientName.trim()
     : entry.message.recipientName
   const body = isDraft ? entry.draft.body : entry.message.body
-  const status = isDraft
-    ? ('draft' as const)
+  const status: NoteStatus = isDraft
+    ? 'draft'
     : entry.message.firstOpenedAt
-      ? ('opened' as const)
-      : ('sealed' as const)
+      ? 'opened'
+      : isLockedUntil(entry.message.opensAt)
+        ? 'locked'
+        : 'sealed'
 
   return (
     <article className="rounded-[12px] border-2 border-ink bg-background p-4 shadow-hard-xs">
       <div className="flex items-center justify-between gap-2">
-        <StatusPill status={status} />
-        <span className="font-sans text-xs font-medium text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StatusPill status={status} />
+          {isDraft ? null : (
+            <OccasionTag occasion={entry.message.design.occasion} />
+          )}
+        </div>
+        <span className="shrink-0 font-sans text-xs font-medium text-muted-foreground">
           {formatShortDate(entry.date)}
         </span>
       </div>

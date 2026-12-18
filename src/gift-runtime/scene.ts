@@ -1,4 +1,7 @@
+import './paper.css'
 import './scene.css'
+import { formatLockEta, formatLockWhen, isLockedAt } from './lock'
+import { PREMIUM_CONFETTI_COUNT } from './occasions'
 
 /**
  * Thankful gift runtime — interaction controller.
@@ -23,8 +26,29 @@ const CONFETTI_COLORS = [
 
 type GiftState = 'closed' | 'opening' | 'open' | 'closing'
 
+const OPEN_LABEL_FALLBACK = 'Open your gift'
+const LOCK_TICK_MS = 1000
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
+}
+
+/** Standalone files have no parent; the app's gift page listens for this. */
+function notifyParent(type: string): void {
+  if (window.parent === window) return
+  window.parent.postMessage({ type }, '*')
+}
+
+function readOpensAtMs(element: HTMLElement | null): number {
+  if (!element?.textContent) return Number.NaN
+  try {
+    const parsed = JSON.parse(element.textContent) as { opensAt?: unknown }
+    return typeof parsed.opensAt === 'string'
+      ? Date.parse(parsed.opensAt)
+      : Number.NaN
+  } catch {
+    return Number.NaN
+  }
 }
 
 function boot(): void {
@@ -64,6 +88,18 @@ function boot(): void {
   const reducedMotion = (): boolean =>
     motionQuery !== null && motionQuery.matches
 
+  // Occasion boxes burst more confetti than the classic box.
+  const occasion = giftRoot.dataset.occasion
+  const confettiCount = occasion ? PREMIUM_CONFETTI_COUNT : CONFETTI_COUNT
+
+  const lockEtaEl = document.getElementById('gift-lock-eta')
+  const lockWhenEl = document.getElementById('gift-lock-when')
+  const openLabel = boxEl.getAttribute('aria-label') ?? OPEN_LABEL_FALLBACK
+  const opensAtMs = readOpensAtMs(document.getElementById('gift-payload'))
+  let locked = isLockedAt(opensAtMs, Date.now())
+  const wasLocked = locked
+  let lockTimer = 0
+
   let state: GiftState = 'closed'
   const timers = new Set<number>()
 
@@ -78,6 +114,37 @@ function boot(): void {
   function clearTimers(): void {
     for (const id of timers) window.clearTimeout(id)
     timers.clear()
+  }
+
+  function stopLockTimer(): void {
+    if (lockTimer) window.clearInterval(lockTimer)
+    lockTimer = 0
+  }
+
+  function tickLock(): void {
+    const now = Date.now()
+    if (!isLockedAt(opensAtMs, now)) {
+      locked = false
+      giftRoot.removeAttribute('data-locked')
+      boxEl.removeAttribute('aria-disabled')
+      boxEl.setAttribute('aria-label', openLabel)
+      stopLockTimer()
+      notifyParent('thankful:gift-unlocked')
+      return
+    }
+    if (lockEtaEl) lockEtaEl.textContent = formatLockEta(opensAtMs, now)
+  }
+
+  if (locked) {
+    giftRoot.setAttribute('data-locked', 'true')
+    boxEl.setAttribute('aria-disabled', 'true')
+    boxEl.setAttribute(
+      'aria-label',
+      `This gift opens on ${formatLockWhen(opensAtMs)}. It is still sealed.`,
+    )
+    if (lockWhenEl) lockWhenEl.textContent = formatLockWhen(opensAtMs)
+    tickLock()
+    lockTimer = window.setInterval(tickLock, LOCK_TICK_MS)
   }
 
   function resetTilt(): void {
@@ -96,7 +163,7 @@ function boot(): void {
       1,
     )
 
-    for (let i = 0; i < CONFETTI_COUNT; i += 1) {
+    for (let i = 0; i < confettiCount; i += 1) {
       const piece = document.createElement('span')
       const shape =
         i % 3 === 0 ? 'cf-dot' : i % 3 === 1 ? 'cf-rect' : 'cf-strip'
@@ -119,7 +186,7 @@ function boot(): void {
       confettiEl.appendChild(piece)
 
       // Fan upward and outward from the box, then drop with a little gravity.
-      const t = i / (CONFETTI_COUNT - 1)
+      const t = i / (confettiCount - 1)
       const angleDeg = -168 + t * 156 + (Math.random() * 14 - 7)
       const angle = (angleDeg * Math.PI) / 180
       const distance = (185 + Math.random() * 175) * spread
@@ -176,6 +243,14 @@ function boot(): void {
   }
 
   function openGift(): void {
+    if (locked) {
+      // Not yet: a small shake says "wait" without opening anything.
+      if (!reducedMotion()) {
+        giftRoot.classList.add('is-nudging')
+        later(() => giftRoot.classList.remove('is-nudging'), 460)
+      }
+      return
+    }
     if (state !== 'closed') return
     clearTimers()
     resetTilt()
@@ -186,6 +261,7 @@ function boot(): void {
       giftRoot.dataset.state = 'open'
       giftRoot.classList.add('is-opening', 'is-open')
       revealSheet()
+      if (wasLocked) notifyParent('thankful:gift-opened')
       return
     }
 
@@ -198,6 +274,7 @@ function boot(): void {
       giftRoot.dataset.state = 'open'
       giftRoot.classList.add('is-open')
       revealSheet()
+      if (wasLocked) notifyParent('thankful:gift-opened')
     }, OPEN_DELAY_MS)
   }
 
@@ -231,6 +308,19 @@ function boot(): void {
 
   boxEl.addEventListener('click', openGift)
   closeEl.addEventListener('click', closeGift)
+
+  // Tapping a photo lifts it aside so words underneath can be read; tap again
+  // to put it back exactly where the sender placed it.
+  const photoButtons =
+    sheetEl.querySelectorAll<HTMLButtonElement>('.sheet-photo')
+  for (const photo of photoButtons) {
+    photo.addEventListener('click', () => {
+      const lifted = photo.getAttribute('data-lifted') === 'true'
+      if (lifted) photo.removeAttribute('data-lifted')
+      else photo.setAttribute('data-lifted', 'true')
+      photo.setAttribute('aria-pressed', String(!lifted))
+    })
+  }
 
   // Subtle pointer tilt while the box is closed (disabled on touch/reduced).
   stageEl.addEventListener('pointermove', (event: PointerEvent) => {

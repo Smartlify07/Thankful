@@ -11,6 +11,8 @@ export type ComposerActionsProps = {
   isSending: boolean
   tossing: boolean
   sendError: string | null
+  /** Set when the note carries paid extras: the seal button names the total. */
+  priceLabel?: string | null
   onSend: () => void
   onToss: () => void
 }
@@ -24,6 +26,7 @@ export function ComposerActions({
   isSending,
   tossing,
   sendError,
+  priceLabel = null,
   onSend,
   onToss,
 }: ComposerActionsProps) {
@@ -44,7 +47,11 @@ export function ComposerActions({
             ) : (
               <Send aria-hidden="true" />
             )}
-            {isSending ? 'Sealing…' : 'Seal & send'}
+            {isSending
+              ? 'Sealing…'
+              : priceLabel
+                ? `Seal & send · ${priceLabel}`
+                : 'Seal & send'}
           </ArcadeButton>
           <ArcadeButton
             type="button"

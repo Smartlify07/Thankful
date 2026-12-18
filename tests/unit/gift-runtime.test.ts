@@ -4,6 +4,7 @@ import {
   DEFAULT_STICKERS,
   GIFT_CSP,
   GIFT_MAX_BYTES,
+  MAX_STICKERS,
   SHEET_STYLES,
   STICKER_IDS,
   bodyToLines,
@@ -62,7 +63,12 @@ describe('gift runtime — escaping and injection safety', () => {
       recipientName: hostile.recipientName,
       senderName: hostile.senderName,
       body: hostile.body,
-      design: { sheet: 'ruled', stickers: ['smiley', 'gift'] },
+      design: {
+        sheet: 'ruled',
+        stickers: ['smiley', 'gift'],
+        stamps: [],
+        photos: [],
+      },
       createdAt: hostile.createdAt,
     })
   })
@@ -139,8 +145,12 @@ describe('gift runtime — document head and security meta', () => {
 
 describe('gift runtime — design defaults and weird inputs', () => {
   it('resolves missing or weird design input to safe defaults without throwing', () => {
-    const defaults = { sheet: DEFAULT_SHEET, stickers: [...DEFAULT_STICKERS] }
-    expect(resolveDesign(undefined)).toEqual(defaults)
+    expect(resolveDesign(undefined)).toEqual({
+      sheet: DEFAULT_SHEET,
+      stickers: [...DEFAULT_STICKERS],
+      stamps: [],
+      photos: [],
+    })
     expect(DEFAULT_STICKERS.length).toBeGreaterThanOrEqual(5)
     expect(DEFAULT_STICKERS.length).toBeLessThanOrEqual(6)
 
@@ -170,12 +180,20 @@ describe('gift runtime — design defaults and weird inputs', () => {
         sheet: 'classic',
         stickers: ['star', 'star', 'bolt', 5, 'gift', 'bolt'],
       }),
-    ).toEqual({ sheet: 'classic', stickers: ['star', 'bolt', 'gift'] })
+    ).toEqual({
+      sheet: 'classic',
+      stickers: ['star', 'bolt', 'gift'],
+      stamps: [],
+      photos: [],
+    })
 
     expect(resolveDesign({ stickers: [...STICKER_IDS] })).toEqual({
       sheet: DEFAULT_SHEET,
-      stickers: [...STICKER_IDS],
+      stickers: STICKER_IDS.slice(0, 8),
+      stamps: [],
+      photos: [],
     })
+    expect(MAX_STICKERS).toBe(8)
   })
 
   it('renders default, partial, all-eight and weird sticker lists safely', () => {
@@ -188,12 +206,12 @@ describe('gift runtime — design defaults and weird inputs', () => {
 
     const allEight = renderGiftHtml({
       ...base,
-      design: { sheet: 'taped', stickers: [...STICKER_IDS] },
+      design: { sheet: 'taped', stickers: [...STICKER_IDS].slice(0, 8) },
     })
     expect(allEight.match(/class="sticker s\d"/g)).toHaveLength(8)
     expect(allEight.match(/class="sticker-svg"/g)).toHaveLength(8)
     expect(allEight).toContain('data-sheet="taped"')
-    expect(allEight).toContain('class="sheet-tape"')
+    expect(allEight).toContain('class="paper-tape"')
 
     expect(() =>
       renderGiftHtml({
@@ -254,9 +272,14 @@ describe('gift runtime — note body paragraphs and signature', () => {
       senderName: '  Obinna  ',
       body: 'Thank you',
     })
-    expect(html).toContain('<h1 class="sheet-to">To Ada,</h1>')
-    expect(html).toContain('<p class="sheet-sign">— Obinna</p>')
-    expect(html).toContain('<p class="sheet-footer">Sent with Thankful</p>')
+    expect(html).toContain('<h1 class="sheet-to paper-salutation">To Ada,</h1>')
+    expect(html).toContain('<p class="sheet-sign paper-sign">— Obinna</p>')
+    expect(html).toContain(
+      '<p class="sheet-footer paper-meta">Sent with Thankful</p>',
+    )
+    // Every note opens on the composer's ruled, taped paper.
+    expect(html).toContain('class="sheet paper-face paper-ruled"')
+    expect(html).toContain('class="paper-tape"')
 
     for (const senderName of ['', '   ']) {
       const noSign = renderGiftHtml({
@@ -264,7 +287,49 @@ describe('gift runtime — note body paragraphs and signature', () => {
         senderName,
         body: 'Thank you',
       })
-      expect(noSign).not.toContain('<p class="sheet-sign">')
+      expect(noSign).not.toContain('<p class="sheet-sign')
     }
+  })
+})
+
+describe('gift runtime — occasion kits', () => {
+  const base = { recipientName: 'Ada', senderName: 'Obi', body: 'Thank you' }
+
+  it('themes the scene and badges the box for each kit', () => {
+    for (const id of [
+      'birthday',
+      'wedding',
+      'graduation',
+      'newbaby',
+    ] as const) {
+      const html = renderGiftHtml({ ...base, design: { occasion: id } })
+      expect(html).toContain(`data-occasion="${id}"`)
+      expect(html).toContain('class="face-badge"')
+      expect(html.match(/class="sticker s\d"/g)).toHaveLength(6)
+    }
+  })
+
+  it('leaves classic notes untouched and keeps the badge out', () => {
+    const html = renderGiftHtml(base)
+    // The stylesheet always carries [data-occasion=…] selectors; the root does not.
+    expect(html).not.toContain('data-occasion="')
+    expect(html).toContain('<div class="gift" id="gift" data-state="closed">')
+    expect(html).not.toContain('class="face-badge"')
+  })
+
+  it('rejects unknown occasions and keeps explicit stickers', () => {
+    const html = renderGiftHtml({
+      ...base,
+      design: { occasion: 'neon', stickers: ['moon'] } as never,
+    })
+    expect(html).not.toContain('data-occasion="')
+    expect(html.match(/class="sticker s\d"/g)).toHaveLength(1)
+  })
+
+  it('keeps the six default stickers for a classic note without a kit', () => {
+    const html = renderGiftHtml(base)
+    expect(html.match(/class="sticker s\d"/g)).toHaveLength(
+      DEFAULT_STICKERS.length,
+    )
   })
 })

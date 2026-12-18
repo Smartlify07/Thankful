@@ -1,10 +1,13 @@
-import type { GiftView } from '@/lib/contracts'
+import type { GiftView, PhotoUpload } from '@/lib/contracts'
 import { giftFileName } from './format'
 
 export type GiftDownloadPayload = Pick<
   GiftView,
-  'recipientName' | 'senderName' | 'body' | 'design' | 'createdAt'
->
+  'recipientName' | 'senderName' | 'body' | 'design' | 'createdAt' | 'opensAt'
+> & {
+  /** Processed photo bytes to embed inside the offline document. */
+  photos?: PhotoUpload[]
+}
 
 /** Renders the self-contained gift HTML and hands it to the browser as a download. */
 export async function downloadGiftFile(
@@ -16,7 +19,9 @@ export async function downloadGiftFile(
     senderName: payload.senderName,
     body: payload.body,
     design: payload.design,
+    photos: payload.photos ?? [],
     createdAt: payload.createdAt,
+    opensAt: payload.opensAt ?? undefined,
   })
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
   const objectUrl = URL.createObjectURL(blob)

@@ -24,11 +24,13 @@ const row: Message = {
   senderName: '',
   body: 'Thank you!',
   design: { sheet: 'classic', stickers: [] },
+  photos: [],
   ownerKeyHash,
   createdAt: now,
   expiresAt: null,
   firstOpenedAt: null,
   openCount: 0,
+  opensAt: null,
   deletedAt: null,
 }
 
@@ -41,7 +43,9 @@ describe('toGiftView', () => {
       senderName: '',
       body: 'Thank you!',
       design: { sheet: 'classic', stickers: [] },
+      photoData: [],
       createdAt: now.toISOString(),
+      opensAt: null,
       firstOpenedAt: null,
     })
     expect('ownerKeyHash' in view).toBe(false)
@@ -52,8 +56,22 @@ describe('toGiftView', () => {
   })
 
   it('serializes timestamps as ISO strings', () => {
-    const view = toGiftView({ ...row, firstOpenedAt: now })
+    const view = toGiftView({ ...row, firstOpenedAt: now, opensAt: now })
     expect(view.firstOpenedAt).toBe(now.toISOString())
+    expect(view.opensAt).toBe(now.toISOString())
+  })
+
+  it('only projects valid processed photo data', () => {
+    const good = {
+      id: '11111111-1111-4111-8111-111111111111',
+      dataUrl: 'data:image/jpeg;base64,AAAA',
+    }
+    const bad = {
+      id: '22222222-2222-4222-8222-222222222222',
+      dataUrl: 'https://evil.test/p.png',
+    }
+    const view = toGiftView({ ...row, photos: [good, bad] })
+    expect(view.photoData).toEqual([good])
   })
 })
 
@@ -74,6 +92,7 @@ describe('toShelfMessage', () => {
       design: { sheet: 'classic', stickers: [] },
       createdAt: now.toISOString(),
       expiresAt: now.toISOString(),
+      opensAt: null,
       firstOpenedAt: now.toISOString(),
       openCount: 2,
     })

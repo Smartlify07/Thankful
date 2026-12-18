@@ -2,7 +2,7 @@ import { and, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { messageEvents, messages } from '@/db/schema'
 import type { Message } from '@/db/schema'
-import type { GiftDesign } from '@/lib/contracts'
+import type { GiftDesign, PhotoUpload } from '@/lib/contracts'
 import type { getDb } from '@/server/db'
 
 export type Db = ReturnType<typeof getDb>
@@ -13,8 +13,25 @@ export type InsertMessageValues = {
   senderName: string
   body: string
   design: GiftDesign
+  photos?: PhotoUpload[]
   ownerKeyHash: string
 }
+
+/** Shelf rows never carry photo bytes, so the list stays light. */
+export type ShelfMessageRow = Pick<
+  Message,
+  | 'id'
+  | 'token'
+  | 'recipientName'
+  | 'senderName'
+  | 'body'
+  | 'design'
+  | 'createdAt'
+  | 'expiresAt'
+  | 'opensAt'
+  | 'firstOpenedAt'
+  | 'openCount'
+>
 
 function publiclyVisible(now: Date) {
   return and(
@@ -31,7 +48,7 @@ export async function insertMessage(
   const [inserted] = await db.batch([
     db
       .insert(messages)
-      .values({ id, ...values })
+      .values({ id, ...values, photos: values.photos ?? [] })
       .returning(),
     db.insert(messageEvents).values({ messageId: id, type: 'created' }),
   ])
@@ -105,9 +122,21 @@ export async function markMessageOpened(
 export async function listMessagesByOwnerHash(
   db: Db,
   ownerKeyHash: string,
-): Promise<Message[]> {
+): Promise<ShelfMessageRow[]> {
   return db
-    .select()
+    .select({
+      id: messages.id,
+      token: messages.token,
+      recipientName: messages.recipientName,
+      senderName: messages.senderName,
+      body: messages.body,
+      design: messages.design,
+      createdAt: messages.createdAt,
+      expiresAt: messages.expiresAt,
+      opensAt: messages.opensAt,
+      firstOpenedAt: messages.firstOpenedAt,
+      openCount: messages.openCount,
+    })
     .from(messages)
     .where(
       and(eq(messages.ownerKeyHash, ownerKeyHash), isNull(messages.deletedAt)),

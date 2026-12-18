@@ -182,7 +182,9 @@ describe('giftViewSchema', () => {
     senderName: '',
     body: 'Thank you!',
     design: DEFAULT_GIFT_DESIGN,
+    photoData: [],
     createdAt,
+    opensAt: null,
     firstOpenedAt: null,
   }
 
@@ -219,6 +221,7 @@ describe('shelfMessageSchema', () => {
     design: DEFAULT_GIFT_DESIGN,
     createdAt,
     expiresAt: null,
+    opensAt: null,
     firstOpenedAt: createdAt,
     openCount: 0,
   }
