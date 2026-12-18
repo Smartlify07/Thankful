@@ -21,6 +21,7 @@ export function toGiftView(row: Message): GiftView {
     body: row.body,
     design: parseGiftDesign(row.design),
     createdAt: row.createdAt.toISOString(),
+    opensAt: toIso(row.opensAt),
     firstOpenedAt: toIso(row.firstOpenedAt),
   }
 }
@@ -35,6 +36,7 @@ export function toShelfMessage(row: Message): ShelfMessage {
     design: parseGiftDesign(row.design),
     createdAt: row.createdAt.toISOString(),
     expiresAt: toIso(row.expiresAt),
+    opensAt: toIso(row.opensAt),
     firstOpenedAt: toIso(row.firstOpenedAt),
     openCount: row.openCount,
   }

@@ -9,6 +9,7 @@ import {
   sheetStyleSchema,
 } from './contracts'
 import type { GiftDesign, StickerId } from './contracts'
+import { occasionSchema } from './occasions'
 
 export const DRAFT_LIMITS = {
   name: MAX_RECIPIENT_NAME,
@@ -34,6 +35,8 @@ export const draftSchema = z.object({
   senderName: nameField.default(''),
   body: bodyField.default(''),
   design: giftDesignSchema.default(() => ({ ...DEFAULT_GIFT_DESIGN })),
+  /** When set, the box stays shut until this time. */
+  opensAt: isoField.optional(),
   createdAt: isoField,
   updatedAt: isoField,
 })
@@ -71,9 +74,11 @@ function normalizeDesign(input: unknown): GiftDesign {
         .slice(0, DRAFT_LIMITS.stickers)
     : []
   const sheet = sheetStyleSchema.safeParse(input.sheet)
+  const occasion = occasionSchema.safeParse(input.occasion)
   return {
     sheet: sheet.success ? sheet.data : DEFAULT_GIFT_DESIGN.sheet,
     stickers,
+    ...(occasion.success ? { occasion: occasion.data } : {}),
   }
 }
 
@@ -87,6 +92,7 @@ export function normalizeDraft(input: unknown): Draft {
   const body = bodyField.safeParse(record.body)
   const createdAt = isoField.safeParse(record.createdAt)
   const updatedAt = isoField.safeParse(record.updatedAt)
+  const opensAt = isoField.safeParse(record.opensAt)
   const created = createdAt.success ? createdAt.data : now
 
   return {
@@ -95,6 +101,7 @@ export function normalizeDraft(input: unknown): Draft {
     senderName: senderName.success ? senderName.data : '',
     body: body.success ? body.data : '',
     design: normalizeDesign(record.design),
+    ...(opensAt.success ? { opensAt: opensAt.data } : {}),
     createdAt: created,
     updatedAt: updatedAt.success ? updatedAt.data : created,
   }

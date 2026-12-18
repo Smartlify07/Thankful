@@ -1,4 +1,5 @@
 import './scene.css'
+import { PREMIUM_CONFETTI_COUNT } from './occasions'
 
 /**
  * Thankful gift runtime — interaction controller.
@@ -64,6 +65,10 @@ function boot(): void {
   const reducedMotion = (): boolean =>
     motionQuery !== null && motionQuery.matches
 
+  // Occasion boxes burst more confetti than the classic box.
+  const occasion = giftRoot.dataset.occasion
+  const confettiCount = occasion ? PREMIUM_CONFETTI_COUNT : CONFETTI_COUNT
+
   let state: GiftState = 'closed'
   const timers = new Set<number>()
 
@@ -96,7 +101,7 @@ function boot(): void {
       1,
     )
 
-    for (let i = 0; i < CONFETTI_COUNT; i += 1) {
+    for (let i = 0; i < confettiCount; i += 1) {
       const piece = document.createElement('span')
       const shape =
         i % 3 === 0 ? 'cf-dot' : i % 3 === 1 ? 'cf-rect' : 'cf-strip'
@@ -119,7 +124,7 @@ function boot(): void {
       confettiEl.appendChild(piece)
 
       // Fan upward and outward from the box, then drop with a little gravity.
-      const t = i / (CONFETTI_COUNT - 1)
+      const t = i / (confettiCount - 1)
       const angleDeg = -168 + t * 156 + (Math.random() * 14 - 7)
       const angle = (angleDeg * Math.PI) / 180
       const distance = (185 + Math.random() * 175) * spread

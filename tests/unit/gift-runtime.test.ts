@@ -4,6 +4,7 @@ import {
   DEFAULT_STICKERS,
   GIFT_CSP,
   GIFT_MAX_BYTES,
+  MAX_STICKERS,
   SHEET_STYLES,
   STICKER_IDS,
   bodyToLines,
@@ -174,8 +175,9 @@ describe('gift runtime — design defaults and weird inputs', () => {
 
     expect(resolveDesign({ stickers: [...STICKER_IDS] })).toEqual({
       sheet: DEFAULT_SHEET,
-      stickers: [...STICKER_IDS],
+      stickers: STICKER_IDS.slice(0, 8),
     })
+    expect(MAX_STICKERS).toBe(8)
   })
 
   it('renders default, partial, all-eight and weird sticker lists safely', () => {
@@ -188,7 +190,7 @@ describe('gift runtime — design defaults and weird inputs', () => {
 
     const allEight = renderGiftHtml({
       ...base,
-      design: { sheet: 'taped', stickers: [...STICKER_IDS] },
+      design: { sheet: 'taped', stickers: [...STICKER_IDS].slice(0, 8) },
     })
     expect(allEight.match(/class="sticker s\d"/g)).toHaveLength(8)
     expect(allEight.match(/class="sticker-svg"/g)).toHaveLength(8)
@@ -266,5 +268,40 @@ describe('gift runtime — note body paragraphs and signature', () => {
       })
       expect(noSign).not.toContain('<p class="sheet-sign">')
     }
+  })
+})
+
+describe('gift runtime — occasion kits', () => {
+  const base = { recipientName: 'Ada', senderName: 'Obi', body: 'Thank you' }
+
+  it('themes the scene and badges the box for each kit', () => {
+    for (const id of ['birthday', 'wedding', 'graduation', 'newbaby'] as const) {
+      const html = renderGiftHtml({ ...base, design: { occasion: id } })
+      expect(html).toContain(`data-occasion="${id}"`)
+      expect(html).toContain('class="face-badge"')
+      expect(html.match(/class="sticker s\d"/g)).toHaveLength(6)
+    }
+  })
+
+  it('leaves classic notes untouched and keeps the badge out', () => {
+    const html = renderGiftHtml(base)
+    // The stylesheet always carries [data-occasion=…] selectors; the root does not.
+    expect(html).not.toContain('data-occasion="')
+    expect(html).toContain('<div class="gift" id="gift" data-state="closed">')
+    expect(html).not.toContain('class="face-badge"')
+  })
+
+  it('rejects unknown occasions and keeps explicit stickers', () => {
+    const html = renderGiftHtml({
+      ...base,
+      design: { occasion: 'neon', stickers: ['moon'] } as never,
+    })
+    expect(html).not.toContain('data-occasion="')
+    expect(html.match(/class="sticker s\d"/g)).toHaveLength(1)
+  })
+
+  it('keeps the six default stickers for a classic note without a kit', () => {
+    const html = renderGiftHtml(base)
+    expect(html.match(/class="sticker s\d"/g)).toHaveLength(DEFAULT_STICKERS.length)
   })
 })

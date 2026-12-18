@@ -1,5 +1,6 @@
 import type { GiftPayload, ResolvedGiftDesign, StickerId } from './types'
 import { MAX_STICKERS } from './types'
+import { giftOccasionKit } from './occasions'
 import { renderStickerSvg } from './stickers'
 
 /** Escapes a value for use in HTML text and double-quoted attributes. */
@@ -73,7 +74,10 @@ export function renderStickersHtml(stickers: ReadonlyArray<StickerId>): string {
     .join('\n        ')
 }
 
-function renderBoxHtml(): string {
+function renderBoxHtml(design: ResolvedGiftDesign): string {
+  const badge = design.occasion
+    ? `<span class="face-badge">${renderStickerSvg(giftOccasionKit(design.occasion).badge)}</span>`
+    : ''
   return (
     '<span class="box-ground" aria-hidden="true"></span>' +
     '<span class="box-tilt" aria-hidden="true">' +
@@ -82,15 +86,15 @@ function renderBoxHtml(): string {
     '<span class="face face-left"></span>' +
     '<span class="face face-right"></span>' +
     '<span class="face face-bottom"><span class="ribbon-v"></span></span>' +
-    '<span class="face face-front"><span class="ribbon-v"></span></span>' +
+    `<span class="face face-front">${badge}<span class="ribbon-v"></span></span>` +
     '<span class="face face-inside"></span>' +
     '<span class="lid">' +
     '<span class="face face-top">' +
     '<span class="ribbon-h"></span><span class="ribbon-v"></span>' +
     '<svg class="bow-svg" viewBox="0 0 64 40" aria-hidden="true" focusable="false">' +
-    '<path d="M32 20C24 4 4 6 8 20c-4 14 16 16 24 0z" fill="#FF5A4A" stroke="#17141C" stroke-width="3" stroke-linejoin="round"/>' +
-    '<path d="M32 20c8-16 28-14 24 0 4 14-16 16-24 0z" fill="#FF5A4A" stroke="#17141C" stroke-width="3" stroke-linejoin="round"/>' +
-    '<circle cx="32" cy="20" r="6" fill="#FF5A4A" stroke="#17141C" stroke-width="3"/>' +
+    '<path d="M32 20C24 4 4 6 8 20c-4 14 16 16 24 0z" fill="currentColor" stroke="#17141C" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M32 20c8-16 28-14 24 0 4 14-16 16-24 0z" fill="currentColor" stroke="#17141C" stroke-width="3" stroke-linejoin="round"/>' +
+    '<circle cx="32" cy="20" r="6" fill="currentColor" stroke="#17141C" stroke-width="3"/>' +
     '</svg>' +
     '</span>' +
     '</span>' +
@@ -108,7 +112,7 @@ function renderStageHtml(
     '<div class="stage" id="gift-stage">\n' +
     `  <div class="to-name" aria-hidden="true"><span class="to-name-text">To ${name}</span></div>\n` +
     `  <div class="stickers" aria-hidden="true">\n        ${renderStickersHtml(design.stickers)}\n  </div>\n` +
-    `  <button class="box-btn" id="gift-box" type="button" aria-label="Open your gift for ${name}">${renderBoxHtml()}</button>\n` +
+    `  <button class="box-btn" id="gift-box" type="button" aria-label="Open your gift for ${name}">${renderBoxHtml(design)}</button>\n` +
     '  <p class="hint" aria-hidden="true">Tap the box</p>\n' +
     '</div>'
   )

@@ -22,6 +22,9 @@ export const GIFT_MAX_BYTES = 250_000
 export function renderGiftHtml(input: GiftPayload): string {
   const payload = normalizeGiftPayload(input)
   const design = resolveDesign(payload.design)
+  const occasionAttr = design.occasion
+    ? ` data-occasion="${design.occasion}"`
+    : ''
 
   return [
     '<!doctype html>',
@@ -36,7 +39,7 @@ export function renderGiftHtml(input: GiftPayload): string {
     `<style>${GIFT_FONTS_CSS}${GIFT_CSS}</style>`,
     '</head>',
     '<body>',
-    '<div class="gift" id="gift" data-state="closed">',
+    `<div class="gift" id="gift" data-state="closed"${occasionAttr}>`,
     renderSceneHtml(payload, design),
     `<script type="application/json" id="gift-payload">${serializePayload(payload)}</script>`,
     `<script>${GIFT_JS}</script>`,
@@ -67,6 +70,13 @@ export {
   SHEET_STYLES,
   STICKER_IDS,
 } from './types'
+export {
+  GIFT_OCCASION_IDS,
+  PREMIUM_CONFETTI_COUNT,
+  giftOccasionKit,
+  isGiftOccasionId,
+} from './occasions'
+export type { GiftOccasionId, GiftOccasionKit } from './occasions'
 export type {
   GiftDesign,
   GiftPayload,

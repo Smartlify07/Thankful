@@ -29,6 +29,7 @@ const row: Message = {
   expiresAt: null,
   firstOpenedAt: null,
   openCount: 0,
+  opensAt: null,
   deletedAt: null,
 }
 
@@ -42,6 +43,7 @@ describe('toGiftView', () => {
       body: 'Thank you!',
       design: { sheet: 'classic', stickers: [] },
       createdAt: now.toISOString(),
+      opensAt: null,
       firstOpenedAt: null,
     })
     expect('ownerKeyHash' in view).toBe(false)
@@ -52,8 +54,9 @@ describe('toGiftView', () => {
   })
 
   it('serializes timestamps as ISO strings', () => {
-    const view = toGiftView({ ...row, firstOpenedAt: now })
+    const view = toGiftView({ ...row, firstOpenedAt: now, opensAt: now })
     expect(view.firstOpenedAt).toBe(now.toISOString())
+    expect(view.opensAt).toBe(now.toISOString())
   })
 })
 
@@ -74,6 +77,7 @@ describe('toShelfMessage', () => {
       design: { sheet: 'classic', stickers: [] },
       createdAt: now.toISOString(),
       expiresAt: now.toISOString(),
+      opensAt: null,
       firstOpenedAt: now.toISOString(),
       openCount: 2,
     })

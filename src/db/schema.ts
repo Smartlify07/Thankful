@@ -31,6 +31,8 @@ export const messages = pgTable(
       mode: 'date',
     }),
     openCount: integer('open_count').notNull().default(0),
+    /** When set, the box stays shut until this time (a premium time lock). */
+    opensAt: timestamp('opens_at', { withTimezone: true, mode: 'date' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [
@@ -40,6 +42,33 @@ export const messages = pgTable(
       table.createdAt,
     ),
   ],
+)
+
+/**
+ * One ₦500 payment for one premium seal. `pending` until Paystack confirms
+ * it, then `paid` until the note that used it is sealed (`consumed`).
+ */
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    reference: text('reference').notNull().unique(),
+    ownerKeyHash: text('owner_key_hash').notNull(),
+    status: text('status').notNull(),
+    amountKobo: integer('amount_kobo').notNull(),
+    currency: text('currency').notNull(),
+    provider: text('provider').notNull(),
+    email: text('email').notNull(),
+    messageId: uuid('message_id').references(() => messages.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    paidAt: timestamp('paid_at', { withTimezone: true, mode: 'date' }),
+    consumedAt: timestamp('consumed_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [index('orders_owner_key_hash_idx').on(table.ownerKeyHash)],
 )
 
 export const messageEvents = pgTable(
@@ -62,3 +91,5 @@ export type Message = typeof messages.$inferSelect
 export type NewMessage = typeof messages.$inferInsert
 export type MessageEvent = typeof messageEvents.$inferSelect
 export type NewMessageEvent = typeof messageEvents.$inferInsert
+export type Order = typeof orders.$inferSelect
+export type NewOrder = typeof orders.$inferInsert

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { GIFT_TOKEN_LENGTH, isGiftTokenFormat } from './gift-token'
+import { ORDER_REFERENCE_PATTERN, occasionSchema } from './occasions'
 import { OWNER_KEY_LENGTH, isOwnerKeyFormat } from './owner-key'
 
 export const SHEET_STYLES = ['classic', 'ruled', 'taped'] as const
@@ -12,6 +13,14 @@ export const STICKER_IDS = [
   'leaf',
   'moon',
   'gift',
+  'cake',
+  'balloon',
+  'candle',
+  'rings',
+  'cap',
+  'scroll',
+  'pram',
+  'cloud',
 ] as const
 
 export const MAX_RECIPIENT_NAME = 60
@@ -19,13 +28,16 @@ export const MAX_SENDER_NAME = 60
 export const MAX_BODY = 2000
 export const MAX_STICKERS = 24
 export const MAX_USER_AGENT = 200
+export const MAX_CHECKOUT_EMAIL = 254
 
 export const sheetStyleSchema = z.enum(SHEET_STYLES)
 export const stickerIdSchema = z.enum(STICKER_IDS)
 
+/** `occasion` is absent on classic notes; its presence makes a note premium. */
 export const giftDesignSchema = z.object({
   sheet: sheetStyleSchema.default('classic'),
   stickers: z.array(stickerIdSchema).max(MAX_STICKERS).prefault([]),
+  occasion: occasionSchema.optional(),
 })
 
 export const DEFAULT_GIFT_DESIGN: GiftDesign = {
@@ -67,6 +79,10 @@ export const createMessageInputSchema = z.object({
   senderName: senderNameSchema.default(''),
   body: bodySchema,
   design: giftDesignSchema.prefault({}),
+  /** When set, the box stays shut until this time. Premium. */
+  opensAt: z.iso.datetime().optional(),
+  /** The paid, unused order that pays for a premium note. */
+  orderReference: z.string().regex(ORDER_REFERENCE_PATTERN).optional(),
 })
 
 /**
@@ -80,6 +96,7 @@ export const giftViewSchema = z.object({
   body: z.string().min(1).max(MAX_BODY),
   design: giftDesignSchema,
   createdAt: z.iso.datetime(),
+  opensAt: z.iso.datetime().nullable(),
   firstOpenedAt: z.iso.datetime().nullable(),
 })
 
@@ -92,6 +109,7 @@ export const shelfMessageSchema = z.object({
   design: giftDesignSchema,
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime().nullable(),
+  opensAt: z.iso.datetime().nullable(),
   firstOpenedAt: z.iso.datetime().nullable(),
   openCount: z.int().min(0),
 })
@@ -118,6 +136,17 @@ export const deleteMyMessageInputSchema = z.object({
   id: z.uuid(),
 })
 
+/** Starts a ₦500 payment. Paystack needs an email to create one. */
+export const startCheckoutInputSchema = z.object({
+  ownerKey: ownerKeySchema,
+  email: z.email().max(MAX_CHECKOUT_EMAIL),
+})
+
+/** Asks what happened to a payment that was started earlier. */
+export const confirmOrderInputSchema = z.object({
+  reference: z.string().regex(ORDER_REFERENCE_PATTERN),
+})
+
 export type SheetStyle = (typeof SHEET_STYLES)[number]
 export type StickerId = (typeof STICKER_IDS)[number]
 export type GiftDesign = z.infer<typeof giftDesignSchema>
@@ -136,6 +165,11 @@ const FIELD_LABELS: Record<string, string> = {
   senderName: 'From',
   body: 'Note',
   design: 'Design',
+  occasion: 'Box',
+  opensAt: 'Opening time',
+  orderReference: 'Payment',
+  email: 'Email',
+  reference: 'Payment',
   token: 'Gift link',
   id: 'Note',
   meta: 'Open details',

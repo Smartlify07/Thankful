@@ -4,6 +4,7 @@ import type {
   SheetStyle,
   StickerId,
 } from './types'
+import { giftOccasionKit, isGiftOccasionId } from './occasions'
 import {
   DEFAULT_SHEET,
   DEFAULT_STICKERS,
@@ -25,23 +26,24 @@ export function isStickerId(value: unknown): value is StickerId {
 
 /**
  * Turns any untrusted design input into a safe, render-ready design.
- * Unknown sheet styles fall back to the default; missing, empty or entirely
- * invalid sticker lists fall back to the default sticker set. Valid sticker
- * lists are kept in order, de-duplicated and capped at the eight scene slots.
+ * Unknown sheet styles fall back to the default; a known occasion picks the
+ * default stickers when the sender chose none; unknown occasions are dropped.
  */
 export function resolveDesign(design: unknown): ResolvedGiftDesign {
   const source =
     design !== null && typeof design === 'object'
-      ? (design as { sheet?: unknown; stickers?: unknown })
+      ? (design as { sheet?: unknown; stickers?: unknown; occasion?: unknown })
       : {}
 
   const sheet: SheetStyle = isSheetStyle(source.sheet)
     ? source.sheet
     : DEFAULT_SHEET
 
+  const occasion = isGiftOccasionId(source.occasion) ? source.occasion : null
+
   const stickers: Array<StickerId> = []
+  const seen = new Set<StickerId>()
   if (Array.isArray(source.stickers)) {
-    const seen = new Set<StickerId>()
     for (const item of source.stickers as Array<unknown>) {
       if (isStickerId(item) && !seen.has(item)) {
         seen.add(item)
@@ -52,10 +54,18 @@ export function resolveDesign(design: unknown): ResolvedGiftDesign {
   }
 
   if (stickers.length === 0) {
-    for (const id of DEFAULT_STICKERS) stickers.push(id)
+    const fallback: ReadonlyArray<StickerId> = occasion
+      ? giftOccasionKit(occasion).stickers
+      : DEFAULT_STICKERS
+    for (const id of fallback.slice(0, MAX_STICKERS)) {
+      if (!seen.has(id)) {
+        seen.add(id)
+        stickers.push(id)
+      }
+    }
   }
 
-  return { sheet, stickers }
+  return occasion ? { sheet, stickers, occasion } : { sheet, stickers }
 }
 
 /**
