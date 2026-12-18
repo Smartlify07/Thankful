@@ -18,6 +18,7 @@ export const LUXE_STAMP_IDS = [
   'wax-star',
   'foil-love',
   'postmark',
+  'critter-postage',
 ] as const
 
 export const STAMP_IDS = [...INK_STAMP_IDS, ...LUXE_STAMP_IDS] as const
@@ -78,6 +79,55 @@ const HEART_PATH =
 
 const STAR_PATH =
   'M24 13.6l3.2 6.8 7.5.9-5.5 5.2 1.5 7.4L24 30.3l-6.7 3.6 1.5-7.4-5.5-5.2 7.5-.9z'
+
+const CRITTER_POSTAGE_ART =
+  '<path d="M4 4H4.75q1.75 3.5 3.5 0H11.75q1.75 3.5 3.5 0H18.75q1.75 3.5 3.5 0H25.75q1.75 3.5 3.5 0H32.75q1.75 3.5 3.5 0H39.75q1.75 3.5 3.5 0H44V4.75q-3.5 1.75 0 3.5V11.75q-3.5 1.75 0 3.5V18.75q-3.5 1.75 0 3.5V25.75q-3.5 1.75 0 3.5V32.75q-3.5 1.75 0 3.5V39.75q-3.5 1.75 0 3.5V44H43.25q-1.75-3.5-3.5 0H36.25q-1.75-3.5-3.5 0H29.25q-1.75-3.5-3.5 0H22.25q-1.75-3.5-3.5 0H15.25q-1.75-3.5-3.5 0H8.25q-1.75-3.5-3.5 0H4V43.25q3.5-1.75 0-3.5V36.25q3.5-1.75 0-3.5V29.25q3.5-1.75 0-3.5V22.25q3.5-1.75 0-3.5V15.25q3.5-1.75 0-3.5V8.25q3.5-1.75 0-3.5Z" fill="#FFF7E8" stroke="#17141C" stroke-width="1.15" stroke-linejoin="round"/>' +
+  '<rect x="7.4" y="7.4" width="33.2" height="33.2" rx=".8" fill="#FF5A4A"/>' +
+  '<rect x="8.15" y="27.2" width="31.7" height="12.7" fill="#42131C"/>' +
+  '<g fill="#FF5A4A">' +
+  '<rect x="8.15" y="27.2" width="5.28" height="4.23"/>' +
+  '<rect x="18.72" y="27.2" width="5.28" height="4.23"/>' +
+  '<rect x="29.28" y="27.2" width="5.28" height="4.23"/>' +
+  '<rect x="13.43" y="31.43" width="5.28" height="4.23"/>' +
+  '<rect x="24" y="31.43" width="5.28" height="4.23"/>' +
+  '<rect x="34.57" y="31.43" width="5.28" height="4.23"/>' +
+  '<rect x="8.15" y="35.67" width="5.28" height="4.23"/>' +
+  '<rect x="18.72" y="35.67" width="5.28" height="4.23"/>' +
+  '<rect x="29.28" y="35.67" width="5.28" height="4.23"/>' +
+  '</g>' +
+  '<path d="M8.15 31.4L12.35 27.2M9.75 31.4L13.35 27.8M18.72 31.4L22.92 27.2M20.32 31.4L23.92 27.8M29.28 31.4L33.48 27.2M30.88 31.4L34.48 27.8M13.43 35.6L17.63 31.43M15.03 35.6L18.63 32.03M24 35.6L28.2 31.43M25.6 35.6L29.2 32.03M34.57 35.6L38.77 31.43M36.17 35.6L39.77 32.03M8.15 39.85L12.35 35.67M9.75 39.85L13.35 36.27M18.72 39.85L22.92 35.67M20.32 39.85L23.92 36.27M29.28 39.85L33.48 35.67M30.88 39.85L34.48 36.27" fill="none" stroke="#42131C" stroke-width=".55" opacity=".65"/>' +
+  '<g fill="none" stroke="#17141C" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M22 21.9H14C11.2 21.9 9.9 20.4 9.9 18.1V15.9"/>' +
+  '<path d="M14.3 21.9V14.2M18.7 21.9V15.2"/>' +
+  '<path d="M26 21.9H34C36.8 21.9 38.1 20.4 38.1 18.1V15.9"/>' +
+  '<path d="M33.7 21.9V14.2M29.3 21.9V15.2"/>' +
+  '</g>' +
+  '<g fill="none" stroke="#FFF3DD" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M22 21.9H14C11.2 21.9 9.9 20.4 9.9 18.1V15.9"/>' +
+  '<path d="M14.3 21.9V14.2M18.7 21.9V15.2"/>' +
+  '<path d="M26 21.9H34C36.8 21.9 38.1 20.4 38.1 18.1V15.9"/>' +
+  '<path d="M33.7 21.9V14.2M29.3 21.9V15.2"/>' +
+  '</g>' +
+  '<path d="M18.2 23.8C14.8 22.4 11.1 22.8 9.4 24.4C10.4 26.6 13.8 27.5 18.8 26.7Z" fill="#F2B2A2" stroke="#4A1420" stroke-width="1.05" stroke-linejoin="round"/>' +
+  '<path d="M29.8 23.8C33.2 22.4 36.9 22.8 38.6 24.4C37.6 26.6 34.2 27.5 29.2 26.7Z" fill="#F2B2A2" stroke="#4A1420" stroke-width="1.05" stroke-linejoin="round"/>' +
+  '<path d="M17.9 23.8C19.3 21.4 28.7 21.4 30.1 23.8L32.2 30.6C34.2 33.5 34.6 37.5 33.1 39.9H14.9C13.4 37.5 13.8 33.5 15.8 30.6Z" fill="#F2B2A2" stroke="#42131C" stroke-width="1.15" stroke-linejoin="round"/>' +
+  '<path d="M24 27.5C21.2 27.5 19.4 29.5 19.4 32.7C19.4 36.4 20.9 39.9 24 39.9C27.1 39.9 28.6 36.4 28.6 32.7C28.6 29.5 26.8 27.5 24 27.5Z" fill="#FFF3DD" stroke="#42131C" stroke-width=".85"/>' +
+  '<path d="M21.7 34.3c.4 1.2.2 2.3-.4 2.8M26.3 34.3c-.4 1.2-.2 2.3.4 2.8" fill="none" stroke="#42131C" stroke-width="1" stroke-linecap="round"/>' +
+  '<path d="M21.4 38.4q2.6 1.4 5.2 0-.8 1.2-2.6 1.2t-2.6-1.2Z" fill="#3B0F1A"/>' +
+  '<path d="M17.9 25q1.25 1 2.5 0M27.6 25q1.25 1 2.5 0" fill="none" stroke="#42131C" stroke-width=".9" stroke-linecap="round"/>' +
+  '<circle cx="19.15" cy="25.62" r=".42" fill="#3B0F1A"/>' +
+  '<circle cx="28.85" cy="25.62" r=".42" fill="#3B0F1A"/>' +
+  '<path d="M21.4 20.6C19.7 21 18.5 19.9 18.7 18.5C18.8 17.6 19.8 17.2 20.4 17.8" fill="none" stroke="#3B0F1A" stroke-width="1.5" stroke-linecap="round"/>' +
+  '<ellipse cx="25.7" cy="19.1" rx="5.2" ry="3" transform="rotate(-6 25.7 19.1)" fill="#3B0F1A"/>' +
+  '<path d="M29.2 17.3L29.6 14.2L31.8 16.2ZM32.8 16.3L34.7 14.5L34.5 17.5Z" fill="#3B0F1A"/>' +
+  '<ellipse cx="31.4" cy="18.8" rx="2.9" ry="2.6" fill="#3B0F1A"/>' +
+  '<path d="M30.8 18.8q.8.65 1.6 0" fill="none" stroke="#FFF3DD" stroke-width=".55" stroke-linecap="round"/>' +
+  '<g fill="#FFF7E8" font-family="\'Bricolage Grotesque Variable\', \'Arial Black\', sans-serif" font-weight="800">' +
+  '<text x="9.2" y="12.3" font-size="5.4">5¢</text>' +
+  '<text x="33.2" y="12.8" font-size="3.4" text-anchor="middle">z</text>' +
+  '<text x="37" y="12" font-size="5.2" text-anchor="middle">Z</text>' +
+  '</g>' +
+  '<rect x="7.4" y="7.4" width="33.2" height="33.2" rx=".8" fill="none" stroke="#17141C" stroke-width="1.6"/>'
 
 const INK: Record<string, string | undefined> = {
   smiley:
@@ -162,6 +212,7 @@ const LUXE: Record<
       '</g>'
     )
   },
+  'critter-postage': () => '<g>' + CRITTER_POSTAGE_ART + '</g>',
 }
 
 const INK_FALLBACK = INK.smiley ?? ''
