@@ -19,6 +19,7 @@ export type ComposerPanelProps = {
   canToss: boolean
   isSending: boolean
   sendError: string | null
+  premiumPrice?: string | null
   onSend: () => void
   onTossed: () => void
   /** Box tray and payment status, rendered directly under the sheet. */
@@ -38,6 +39,7 @@ export function ComposerPanel({
   canToss,
   isSending,
   sendError,
+  premiumPrice = null,
   onSend,
   onTossed,
   options,
@@ -47,7 +49,6 @@ export function ComposerPanel({
   const paperRef = useRef<HTMLDivElement>(null)
   const binRef = useRef<HTMLDivElement>(null)
   const kit = getOccasion(occasion)
-
   const handleTossed = () => {
     setTossing(false)
     setBinHits((count) => count + 1)
@@ -73,7 +74,6 @@ export function ComposerPanel({
         />
       </div>
       {options}
-
       <ComposerActions
         binRef={binRef}
         binHits={binHits}
@@ -82,12 +82,12 @@ export function ComposerPanel({
         isSending={isSending}
         tossing={tossing}
         sendError={sendError}
+        premiumPrice={premiumPrice}
         onSend={onSend}
         onToss={() => {
           if (canToss && !isSending) setTossing(true)
         }}
       />
-
       <CrumpleSheet
         active={tossing}
         sourceRef={paperRef}

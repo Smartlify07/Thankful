@@ -17,6 +17,7 @@ export function draftHasContent(draft: Draft): boolean {
 export function useComposer(drafts: UseDraftsResult) {
   const [draft, setDraft] = useState<Draft>(() => createEmptyDraft())
   const [saveState, setSaveState] = useState<ComposerSaveState>('idle')
+  const [hydrated, setHydrated] = useState(false)
   const loadedRef = useRef(false)
   const { ready, drafts: savedDrafts, saveDraft } = drafts
 
@@ -30,6 +31,7 @@ export function useComposer(drafts: UseDraftsResult) {
         design: { ...newest.design, stickers: [...newest.design.stickers] },
       })
     }
+    setHydrated(true)
   }, [ready, savedDrafts, draft])
 
   useEffect(() => {
@@ -76,5 +78,5 @@ export function useComposer(drafts: UseDraftsResult) {
     setDraft(createEmptyDraft())
   }, [])
 
-  return { draft, saveState, update, setOccasion, replaceSheet, resetSheet }
+  return { draft, hydrated, saveState, update, setOccasion, replaceSheet, resetSheet }
 }

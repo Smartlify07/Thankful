@@ -1,38 +1,33 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { GiftView, ShelfMessage } from '@/lib/contracts'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ShelfMessage } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
-import { createMessage } from '@/server/functions/messages'
+import { lockTimeProblem } from '@/lib/lock-time'
+import {
+  formatNaira,
+  getOccasion,
+  isPremiumNote,
+  PREMIUM_PRICE_NAIRA,
+} from '@/lib/occasions'
 import { draftHasContent, useComposer } from './use-composer'
 import { useDrafts } from './use-drafts'
 import { useOwnerKey } from './use-owner-key'
 import { usePendingToss } from './use-pending-toss'
+import {
+  SEAL_READY_NOTICE,
+  usePremiumCheckout,
+} from './use-premium-checkout'
+import type { PaidOrder } from './use-premium-checkout'
+import { useSendNote } from './use-send-note'
 import { useShelf } from './use-shelf'
+
+export type { ShareNote } from './use-send-note'
 
 export type ShelfEntry =
   | { kind: 'draft'; key: string; date: string; draft: Draft }
   | { kind: 'note'; key: string; date: string; message: ShelfMessage }
 
-export type ShareNote = {
-  recipientName: string
-  senderName: string
-  body: string
-  design: GiftView['design']
-  createdAt: string
-  token: string
-  path: string
-}
-
 function displayName(draft: Draft): string {
   return draft.recipientName.trim() || 'a no-name'
-}
-
-function friendlySendError(error: unknown): string {
-  const message = error instanceof Error ? error.message : ''
-  if (/too many notes|RATE_LIMITED/i.test(message)) {
-    return 'That is 30 notes this hour — take a breather, then try again.'
-  }
-  return 'Couldn’t seal that sheet. Check your connection and try again.'
 }
 
 /** Desk state: composer + drafts, sent shelf, send flow, toss/undo, share. */
@@ -41,55 +36,57 @@ export function useDesk() {
   const drafts = useDrafts()
   const composer = useComposer(drafts)
   const shelf = useShelf(ownerKey)
-  const queryClient = useQueryClient()
   const toss = usePendingToss()
-  const [shareNote, setShareNote] = useState<ShareNote | null>(null)
+  const [paidOrder, setPaidOrder] = useState<PaidOrder | null>(null)
 
   const draftRef = useRef(composer.draft)
   draftRef.current = composer.draft
   const { removeDraft, saveDraft } = drafts
   const { resetSheet, replaceSheet } = composer
 
-  const sendMutation = useMutation({
-    mutationFn: async (snapshot: Draft) => {
-      if (!ownerKey) throw new Error('This device is not ready yet.')
-      return createMessage({
-        data: {
-          ownerKey,
-          recipientName: snapshot.recipientName,
-          senderName: snapshot.senderName,
-          body: snapshot.body,
-          design: snapshot.design,
-        },
-      })
-    },
-    onSuccess: async (created, snapshot) => {
-      await removeDraft(snapshot.id).catch(() => undefined)
-      setShareNote({
-        recipientName: snapshot.recipientName.trim(),
-        senderName: snapshot.senderName.trim(),
-        body: snapshot.body,
-        design: snapshot.design,
-        createdAt: new Date().toISOString(),
-        token: created.token,
-        path: created.path,
-      })
-      resetSheet()
-      await queryClient.invalidateQueries({ queryKey: ['shelf', ownerKey] })
-    },
+  const send = useSendNote({
+    ownerKey,
+    draft: composer.draft,
+    resetSheet,
+    onRemoveDraft: removeDraft,
   })
+  const checkout = usePremiumCheckout({ ownerKey, onPaid: setPaidOrder })
+  const { sealWithOrder } = send
+  const { notify } = checkout
 
-  const send = useCallback(() => {
+  // A paid seal is used as soon as the draft it was started for is on the desk.
+  useEffect(() => {
+    if (!paidOrder || !drafts.ready || !composer.hydrated || !ownerKey) return
+    setPaidOrder(null)
+    if (!sealWithOrder(paidOrder.reference, paidOrder.draftId)) {
+      notify(SEAL_READY_NOTICE)
+    }
+  }, [
+    paidOrder,
+    drafts.ready,
+    composer.hydrated,
+    ownerKey,
+    sealWithOrder,
+    notify,
+  ])
+
+  // Seal & send: premium notes ask for ₦500 first, and the draft is saved
+  // to IndexedDB before the browser leaves for Paystack.
+  const handleSend = useCallback(async () => {
     const snapshot = draftRef.current
     if (!snapshot.recipientName.trim() || !snapshot.body.trim()) return
-    sendMutation.mutate({
-      ...snapshot,
-      design: {
-        sheet: snapshot.design.sheet,
-        stickers: [...snapshot.design.stickers],
-      },
-    })
-  }, [sendMutation])
+    const lockProblem = lockTimeProblem(snapshot.opensAt)
+    if (lockProblem) {
+      notify(lockProblem)
+      return
+    }
+    if (!isPremiumNote(snapshot)) {
+      send.seal()
+      return
+    }
+    await saveDraft(snapshot)
+    checkout.requestPayment(snapshot.id)
+  }, [saveDraft, checkout.requestPayment, send.seal, notify])
 
   const handleSheetTossed = useCallback(() => {
     const tossed = draftRef.current
@@ -126,16 +123,17 @@ export function useDesk() {
   )
 
   const shareMessage = useCallback((message: ShelfMessage) => {
-    setShareNote({
+    send.setShareNote({
       recipientName: message.recipientName,
       senderName: message.senderName,
       body: message.body,
       design: message.design,
+      opensAt: message.opensAt,
       createdAt: message.createdAt,
       token: message.token,
       path: `/g/${message.token}`,
     })
-  }, [])
+  }, [send])
 
   const tossNote = useCallback(
     (message: ShelfMessage) => {
@@ -198,9 +196,14 @@ export function useDesk() {
     saveState: composer.saveState,
     canSend,
     canToss: draftHasContent(composer.draft),
-    isSending: sendMutation.isPending,
-    sendError: sendMutation.error ? friendlySendError(sendMutation.error) : null,
-    send,
+    premiumPrice: isPremiumNote(composer.draft)
+      ? formatNaira(PREMIUM_PRICE_NAIRA)
+      : null,
+    isSending: send.isSending || checkout.starting,
+    sendError: send.sendError,
+    send: () => {
+      void handleSend()
+    },
     handleSheetTossed,
     shelfEntries,
     shelfReady: drafts.ready && (!ownerKey || !shelf.isLoading),
@@ -209,8 +212,20 @@ export function useDesk() {
     tossDraft,
     shareMessage,
     tossNote,
-    shareNote,
-    closeShare: () => setShareNote(null),
+    shareNote: send.shareNote,
+    closeShare: send.closeShare,
+    notice:
+      checkout.notice ??
+      (checkout.resuming ? 'Confirming your payment…' : null),
+    clearNotice: checkout.clearNotice,
+    checkoutOpen: checkout.sheetOpen,
+    checkoutEmail: checkout.email,
+    setCheckoutEmail: checkout.setEmail,
+    pay: checkout.pay,
+    closeCheckout: checkout.closeSheet,
+    checkoutBusy: checkout.starting,
+    checkoutError: checkout.error,
+    occasionLabel: getOccasion(composer.draft.design.occasion)?.label ?? 'occasion',
     pending: toss.pending,
     undo: toss.undo,
     dismissUndo: toss.commitPending,
