@@ -61,7 +61,18 @@ export function useComposer(drafts: UseDraftsResult) {
       const design: GiftDesign = { ...previous.design }
       if (occasion) design.occasion = occasion
       else delete design.occasion
-      return { ...previous, design }
+      const next: Draft = { ...previous, design }
+      if (!occasion) delete next.opensAt
+      return next
+    })
+  }, [])
+
+  const setOpensAt = useCallback((opensAt: string | undefined) => {
+    setDraft((previous) => {
+      const next: Draft = { ...previous }
+      if (opensAt) next.opensAt = opensAt
+      else delete next.opensAt
+      return next
     })
   }, [])
 
@@ -78,5 +89,14 @@ export function useComposer(drafts: UseDraftsResult) {
     setDraft(createEmptyDraft())
   }, [])
 
-  return { draft, hydrated, saveState, update, setOccasion, replaceSheet, resetSheet }
+  return {
+    draft,
+    hydrated,
+    saveState,
+    update,
+    setOccasion,
+    setOpensAt,
+    replaceSheet,
+    resetSheet,
+  }
 }

@@ -90,5 +90,12 @@ export function normalizeGiftPayload(input: unknown): GiftPayload {
     payload.createdAt = source.createdAt
   }
 
+  if (
+    typeof source.opensAt === 'string' &&
+    Number.isFinite(Date.parse(source.opensAt))
+  ) {
+    payload.opensAt = source.opensAt
+  }
+
   return payload
 }

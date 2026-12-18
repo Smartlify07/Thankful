@@ -9,6 +9,7 @@ import {
 import type { ShareNote } from '@/hooks/use-desk'
 import { giftUrl } from '@/lib/format'
 import { downloadGiftFile } from '@/lib/gift-download'
+import { formatLockTime, isLockedUntil } from '@/lib/lock-time'
 import { getOccasion } from '@/lib/occasions'
 import { ShareLinkActions } from './share-link-actions'
 import { ShareLinkField } from './share-link-field'
@@ -47,6 +48,9 @@ export function ShareDialogBody({ note, onClose }: ShareDialogBodyProps) {
           {kit
             ? `They’ll open a ${kit.label.toLowerCase()} box packed with stickers.`
             : 'They get a box to tap open.'}{' '}
+          {note.opensAt && isLockedUntil(note.opensAt)
+            ? `It stays shut until ${formatLockTime(note.opensAt)} — they’ll see a countdown until then. `
+            : ''}
           Send the link, or hand over the gift file.
         </DialogDescription>
       </div>

@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-export type NoteStatus = 'draft' | 'sealed' | 'opened'
+export type NoteStatus = 'draft' | 'sealed' | 'opened' | 'locked'
 
 export type StatusPillProps = {
   status: NoteStatus
@@ -16,6 +16,7 @@ const STATUS_STYLES: Record<
   draft: { label: 'Draft', pill: 'bg-paper text-ink', dot: 'bg-sky' },
   sealed: { label: 'Sealed', pill: 'bg-butter text-ink', dot: 'bg-coral' },
   opened: { label: 'Opened', pill: 'bg-mint text-ink', dot: 'bg-paper' },
+  locked: { label: 'Locked', pill: 'bg-sky text-ink', dot: 'bg-paper' },
 }
 
 /** One shared pill for Draft / Sealed / Opened. */

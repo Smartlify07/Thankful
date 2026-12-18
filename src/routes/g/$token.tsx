@@ -1,9 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { GiftMissing } from '@/components/gift/gift-missing'
 import { renderGiftHtml } from '@/gift-runtime'
 import { useMarkGiftOpened } from '@/hooks/use-mark-gift-opened'
 import { isGiftTokenFormat } from '@/lib/gift-token'
+import { isLockedUntil } from '@/lib/lock-time'
 import { getGiftByToken } from '@/server/functions/messages'
 
 export const Route = createFileRoute('/g/$token')({
@@ -42,7 +43,9 @@ export const Route = createFileRoute('/g/$token')({
 
 function GiftRoute() {
   const { gift } = Route.useLoaderData()
-  useMarkGiftOpened(gift?.token ?? null)
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const locked = isLockedUntil(gift?.opensAt ?? null)
+  useMarkGiftOpened(gift?.token ?? null, { locked, iframeRef })
   const html = useMemo(
     () =>
       gift
@@ -52,6 +55,7 @@ function GiftRoute() {
             body: gift.body,
             design: gift.design,
             createdAt: gift.createdAt,
+            opensAt: gift.opensAt ?? undefined,
           })
         : '',
     [gift],
@@ -63,6 +67,7 @@ function GiftRoute() {
     <main className="fixed inset-0 bg-cobalt">
       <h1 className="sr-only">A thank-you for {gift.recipientName}</h1>
       <iframe
+        ref={iframeRef}
         title={`A thank-you for ${gift.recipientName}`}
         srcDoc={html}
         sandbox="allow-scripts"

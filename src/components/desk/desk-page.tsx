@@ -36,6 +36,8 @@ export function DeskPage() {
               <SheetOptions
                 occasion={desk.occasion}
                 onOccasionChange={desk.setOccasion}
+                opensAt={desk.opensAt}
+                onOpensAtChange={desk.setOpensAt}
                 disabled={desk.isSending}
                 notice={desk.notice}
               />

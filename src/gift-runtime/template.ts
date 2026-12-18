@@ -114,6 +114,14 @@ function renderStageHtml(
     `  <div class="stickers" aria-hidden="true">\n        ${renderStickersHtml(design.stickers)}\n  </div>\n` +
     `  <button class="box-btn" id="gift-box" type="button" aria-label="Open your gift for ${name}">${renderBoxHtml(design)}</button>\n` +
     '  <p class="hint" aria-hidden="true">Tap the box</p>\n' +
+    '  <p class="lock" id="gift-lock" aria-hidden="true">' +
+    '<svg class="lock-svg" viewBox="0 0 24 24">' +
+    '<path d="M7 10.5V8a5 5 0 0 1 10 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<rect x="4.6" y="10.5" width="14.8" height="10.2" rx="2.4" fill="currentColor"/>' +
+    '</svg>' +
+    '<span class="lock-eta" id="gift-lock-eta"></span>' +
+    '<span class="lock-when" id="gift-lock-when"></span>' +
+    '</p>\n' +
     '</div>'
   )
 }

@@ -1,9 +1,12 @@
 import { OccasionTray } from '@/components/desk/occasion-tray'
 import type { OccasionId } from '@/lib/occasions'
+import { LockUntilControl } from './lock-until-control'
 
 export type SheetOptionsProps = {
   occasion: OccasionId | null
   onOccasionChange: (id: OccasionId | null) => void
+  opensAt?: string
+  onOpensAtChange: (opensAt: string | undefined) => void
   disabled?: boolean
   /** Status line for payment progress (confirming, seal ready, not paid). */
   notice?: string | null
@@ -13,12 +16,21 @@ export type SheetOptionsProps = {
 export function SheetOptions({
   occasion,
   onOccasionChange,
+  opensAt,
+  onOpensAtChange,
   disabled = false,
   notice = null,
 }: SheetOptionsProps) {
   return (
     <div className="mt-7">
       <OccasionTray value={occasion} onChange={onOccasionChange} disabled={disabled} />
+      {occasion ? (
+        <LockUntilControl
+          opensAt={opensAt}
+          onChange={onOpensAtChange}
+          disabled={disabled}
+        />
+      ) : null}
       {notice ? (
         <p
           role="status"

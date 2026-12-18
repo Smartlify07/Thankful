@@ -193,6 +193,8 @@ export function useDesk() {
     updateField: composer.update,
     occasion: composer.draft.design.occasion ?? null,
     setOccasion: composer.setOccasion,
+    opensAt: composer.draft.opensAt,
+    setOpensAt: composer.setOpensAt,
     saveState: composer.saveState,
     canSend,
     canToss: draftHasContent(composer.draft),

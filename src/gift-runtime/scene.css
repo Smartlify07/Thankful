@@ -930,6 +930,73 @@ button {
   outline-offset: 4px;
 }
 
+/* --------------------------------------------------------------- time lock */
+
+/* Locked until a time: a countdown replaces "Tap the box". */
+.lock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  display: none;
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0 16px;
+  font-family: var(--font-sans);
+  color: var(--hint);
+  pointer-events: none;
+}
+
+.gift[data-locked] .lock {
+  display: grid;
+}
+
+.gift[data-locked] .hint {
+  display: none;
+}
+
+.lock-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lock-eta {
+  font-size: clamp(15px, 4.2vw, 18px);
+  font-weight: 600;
+}
+
+.lock-when {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+/* "Not yet": the closed box shakes its head when tapped while locked. */
+.gift.is-nudging .box {
+  animation: box-nudge 0.44s ease both;
+}
+
+@keyframes box-nudge {
+  0%,
+  100% {
+    transform: rotateX(-24deg) rotateY(-34deg) rotateZ(-3deg);
+  }
+  20% {
+    transform: rotateX(-24deg) rotateY(-34deg) rotateZ(-8deg) translateX(-5%);
+  }
+  50% {
+    transform: rotateX(-24deg) rotateY(-34deg) rotateZ(4deg) translateX(5%);
+  }
+  80% {
+    transform: rotateX(-24deg) rotateY(-34deg) rotateZ(-7deg) translateX(-3%);
+  }
+}
+
 /* -------------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1005,5 +1072,9 @@ button {
   .gift.is-open .sheet-rise {
     transform: none !important;
     transition: opacity 0.16s linear !important;
+  }
+
+  .gift.is-nudging .box {
+    animation: none !important;
   }
 }

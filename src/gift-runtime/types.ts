@@ -68,4 +68,6 @@ export interface GiftPayload {
   body: string
   design?: GiftDesign
   createdAt?: string
+  /** When set (and still in the future), the box stays shut until then. */
+  opensAt?: string
 }
