@@ -33,5 +33,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 240_000,
+    // The e2e run pays with the simulated Paystack; no Paystack key is needed.
+    env: { ...process.env, PAYSTACK_MOCK: '1' },
   },
 })
