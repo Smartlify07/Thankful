@@ -104,7 +104,7 @@ describe('stamp art', () => {
 describe('renderGiftHtml with stamps and photos', () => {
   it('draws stamps with their kind, tilt and position', () => {
     const html = renderGiftHtml(payloadWithDecor())
-    expect(html.match(/class="sheet-stamp"/g)).toHaveLength(3)
+    expect(html.match(/class="sheet-stamp paper-stamp"/g)).toHaveLength(3)
     expect(html).toContain('left:40%;top:50%;--r:-6deg')
     expect(html).toContain('left:25%;top:75%;--r:-6deg')
     // Only the paid wax seal is flagged as luxe (ink marks blend into paper).
@@ -116,7 +116,7 @@ describe('renderGiftHtml with stamps and photos', () => {
 
   it('draws a taped photo as a liftable button with the data URL inline', () => {
     const html = renderGiftHtml(payloadWithDecor('photos-first'))
-    expect(html.match(/class="sheet-photo"/g)).toHaveLength(1)
+    expect(html.match(/class="sheet-photo paper-photo"/g)).toHaveLength(1)
     expect(html).toContain(
       'aria-label="Photo 1, tap to lift it aside to read underneath"',
     )
@@ -126,9 +126,10 @@ describe('renderGiftHtml with stamps and photos', () => {
       `<img src="${photoUrl}" alt="" style="aspect-ratio:1.5"`,
     )
     expect(html).toContain('class="photo-print"')
+    expect(html).toContain('class="photo-print-tape"')
     // Photo layer paints after stamps so it sits on top of the paper art.
-    expect(html.indexOf('class="sheet-stamp"')).toBeLessThan(
-      html.indexOf('class="sheet-photo"'),
+    expect(html.indexOf('class="sheet-stamp')).toBeLessThan(
+      html.indexOf('class="sheet-photo'),
     )
   })
 
@@ -198,7 +199,7 @@ describe('stamp and photo sanitization', () => {
         photos: [{ id: 'p1', x: 0.5, y: 0.5, w: 0.4, r: 0, aspect: 1.5 }],
       },
     })
-    expect(noData).not.toContain('class="sheet-photo"')
+    expect(noData).not.toContain('class="sheet-photo')
 
     const hostileUrl = `${photoUrl.replace('AAAA', 'AAAA')}" onerror="alert(1)`
     const hostile = renderGiftHtml({
@@ -210,7 +211,7 @@ describe('stamp and photo sanitization', () => {
       photos: [{ id: 'p1', dataUrl: hostileUrl }],
     })
     expect(hostile).not.toContain('onerror')
-    expect(hostile).not.toContain('class="sheet-photo"')
-    expect(hostile).not.toContain('class="sheet-stamp"')
+    expect(hostile).not.toContain('class="sheet-photo')
+    expect(hostile).not.toContain('class="sheet-stamp')
   })
 })

@@ -43,7 +43,7 @@ export const OCCASIONS: ReadonlyArray<OccasionKit> = [
   {
     id: 'birthday',
     label: 'Birthday',
-    tapeClass: 'bg-coral',
+    tapeClass: '[--paper-tape-color:var(--coral)]',
     blurb: 'A coral box with cake, balloons and a bigger burst of confetti.',
     stickers: ['cake', 'balloon', 'candle', 'star', 'smiley', 'bolt'],
     dressing: ['cake', 'balloon', 'star'],
@@ -52,7 +52,7 @@ export const OCCASIONS: ReadonlyArray<OccasionKit> = [
   {
     id: 'wedding',
     label: 'Wedding',
-    tapeClass: 'bg-cobalt',
+    tapeClass: '[--paper-tape-color:var(--cobalt)]',
     blurb: 'A cream box tied with a cobalt ribbon and rings.',
     stickers: ['rings', 'heart', 'flower', 'moon', 'star', 'leaf'],
     dressing: ['rings', 'heart', 'flower'],
@@ -61,7 +61,7 @@ export const OCCASIONS: ReadonlyArray<OccasionKit> = [
   {
     id: 'graduation',
     label: 'Graduation',
-    tapeClass: 'bg-mint',
+    tapeClass: '[--paper-tape-color:var(--mint)]',
     blurb: 'A mint box with a cap and a scroll on top.',
     stickers: ['cap', 'scroll', 'star', 'bolt', 'flower', 'smiley'],
     dressing: ['cap', 'scroll', 'bolt'],
@@ -70,7 +70,7 @@ export const OCCASIONS: ReadonlyArray<OccasionKit> = [
   {
     id: 'newbaby',
     label: 'New baby',
-    tapeClass: 'bg-sky',
+    tapeClass: '[--paper-tape-color:var(--sky)]',
     blurb: 'A sky box with a pram, clouds and a moon.',
     stickers: ['pram', 'cloud', 'moon', 'heart', 'star', 'leaf'],
     dressing: ['pram', 'moon', 'heart'],

@@ -55,7 +55,7 @@ export function PhotoControls({
         </ArcadeButton>
       </div>
       <p className="mt-2 font-sans text-xs font-medium text-muted-foreground">
-        Drag to move · corner dot resizes · top dot tilts.
+        Drag to move · pinch or corner dot resizes · top dot tilts.
       </p>
     </div>
   )

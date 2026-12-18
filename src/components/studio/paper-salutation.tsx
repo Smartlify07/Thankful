@@ -11,7 +11,7 @@ export function PaperSalutation({
   onRecipientChange,
 }: PaperSalutationProps) {
   return (
-    <div className="flex flex-wrap items-baseline font-display text-[1.55rem] leading-[1.3] font-extrabold tracking-[-0.035em] text-cobalt">
+    <div className="paper-salutation">
       <span aria-hidden="true">To&nbsp;</span>
       <InlineTextField
         value={recipientName}
@@ -19,7 +19,7 @@ export function PaperSalutation({
         ariaLabel="Recipient name"
         placeholder="Name"
         maxLength={80}
-        className="font-display font-extrabold tracking-[-0.035em] text-cobalt caret-cobalt placeholder:text-cobalt/40"
+        className="paper-salutation-field"
       />
       <span aria-hidden="true">,</span>
     </div>

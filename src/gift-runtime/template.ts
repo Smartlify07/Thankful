@@ -75,7 +75,7 @@ function renderStampsHtml(
     .map((stamp) => {
       const kind = isLuxeStamp(stamp.stamp) ? ' data-luxe="true"' : ''
       return (
-        `<span class="sheet-stamp"${kind} aria-hidden="true" ` +
+        `<span class="sheet-stamp paper-stamp"${kind} aria-hidden="true" ` +
         `style="left:${pct(stamp.x)};top:${pct(stamp.y)};--r:${deg(stamp.r)}">` +
         `${renderStampSvg(stamp.stamp, date)}</span>`
       )
@@ -95,10 +95,11 @@ function renderPhotosHtml(
     const number = rendered.length + 1
     const label = `Photo ${number}, tap to lift it aside to read underneath`
     rendered.push(
-      `<button class="sheet-photo" type="button" aria-pressed="false" ` +
+      `<button class="sheet-photo paper-photo" type="button" aria-pressed="false" ` +
         `aria-label="${escapeHtml(label)}" ` +
         `style="left:${pct(photo.x)};top:${pct(photo.y)};--w:${pct(photo.w)};--r:${deg(photo.r)}">` +
         `<span class="photo-print">` +
+        '<span class="photo-print-tape" aria-hidden="true"></span>' +
         `<img src="${escapeHtml(dataUrl)}" alt="" style="aspect-ratio:${photo.aspect}" draggable="false">` +
         '</span></button>',
     )
@@ -187,28 +188,30 @@ export function renderSheetHtml(
 ): string {
   const name = escapeHtml(payload.recipientName)
   const sender = payload.senderName.trim()
-  const tape =
-    design.sheet === 'taped'
-      ? '\n      <span class="sheet-tape" aria-hidden="true"></span>'
-      : ''
   const signature =
     sender.length > 0
-      ? `\n        <p class="sheet-sign">— ${escapeHtml(sender)}</p>`
+      ? `<p class="sheet-sign paper-sign">— ${escapeHtml(sender)}</p>`
       : ''
   const bodyHtml = renderBodyHtml(payload.body)
   const stampsHtml = renderStampsHtml(design.stamps, payload.createdAt)
   const photosHtml = renderPhotosHtml(design.photos, payload.photos ?? [])
   const decorHtml = [stampsHtml, photosHtml].filter(Boolean).join('\n        ')
-  const decor = decorHtml ? `\n        ${decorHtml}` : ''
+  const decor = decorHtml
+    ? `\n        <div class="paper-decor">\n        ${decorHtml}\n        </div>`
+    : ''
 
   return (
     '<section class="sheet-wrap" id="gift-sheet-wrap" aria-hidden="true" inert>\n' +
     '  <div class="sheet-rise">\n' +
-    `    <div class="sheet-holder">${tape}\n` +
-    `      <article class="sheet" id="gift-sheet" data-sheet="${design.sheet}" tabindex="-1">\n` +
-    `        <h1 class="sheet-to">To ${name},</h1>\n` +
-    `        <div class="sheet-body">\n          ${bodyHtml}\n        </div>${signature}\n` +
-    `        <p class="sheet-footer">Sent with Thankful</p>${decor}\n` +
+    `    <div class="sheet-holder">\n` +
+    `      <article class="sheet paper-face paper-ruled" id="gift-sheet" data-sheet="${design.sheet}" tabindex="-1">\n` +
+    '        <span class="paper-tape" aria-hidden="true"></span>\n' +
+    `        <h1 class="sheet-to paper-salutation">To ${name},</h1>\n` +
+    `        <div class="sheet-body paper-body">\n          ${bodyHtml}\n        </div>\n` +
+    '        <footer class="paper-footer">\n' +
+    '          <p class="sheet-footer paper-meta">Sent with Thankful</p>\n' +
+    `          ${signature}\n` +
+    `        </footer>${decor}\n` +
     '      </article>\n' +
     '    </div>\n' +
     '    <button class="close-btn" id="gift-close" type="button">Close</button>\n' +

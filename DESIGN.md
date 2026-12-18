@@ -25,31 +25,31 @@ Avoid:        soft blurry shadows, glassmorphism, muted pastel-only palettes, pu
 
 ## Palette (tokens in `src/styles.css`)
 
-| Token | Hex | Use |
-|---|---|---|
-| `--background` | `#FFF7E8` | App canvas (warm paper-white) |
-| `--card` / `--paper` | `#FFFDF6` | Sheets, panels, tape cards |
-| `--foreground` / `--ink` | `#17141C` | Text, 2px outlines, hard shadows |
-| `--primary` / `--cobalt` | `#2F55E8` | Primary actions, desk stage, links, focus ring |
-| `--secondary` / `--accent` / `--butter` | `#FFD34E` | Highlight tape, box body, selection |
-| `--destructive` / `--coral` | `#FF5A4A` | Destructive, ribbon, energy accent |
-| `--success` / `--mint` | `#74E0B5` | Success / opened status, sticker fill |
-| `--info` / `--sky` | `#62C8FF` | Info, sticker fill |
-| `--muted` | `#F4E9D4` | Recessed cream surfaces |
-| `--muted-foreground` | `#6D6659` | Secondary text (min 4.5:1 on cream) |
-| `--border` / `--input` | `#17141C` | 2px ink borders on controls/sheets |
-| `--ring` | `#2F55E8` | Focus ring |
+| Token                                   | Hex       | Use                                            |
+| --------------------------------------- | --------- | ---------------------------------------------- |
+| `--background`                          | `#FFF7E8` | App canvas (warm paper-white)                  |
+| `--card` / `--paper`                    | `#FFFDF6` | Sheets, panels, tape cards                     |
+| `--foreground` / `--ink`                | `#17141C` | Text, 2px outlines, hard shadows               |
+| `--primary` / `--cobalt`                | `#2F55E8` | Primary actions, desk stage, links, focus ring |
+| `--secondary` / `--accent` / `--butter` | `#FFD34E` | Highlight tape, box body, selection            |
+| `--destructive` / `--coral`             | `#FF5A4A` | Destructive, ribbon, energy accent             |
+| `--success` / `--mint`                  | `#74E0B5` | Success / opened status, sticker fill          |
+| `--info` / `--sky`                      | `#62C8FF` | Info, sticker fill                             |
+| `--muted`                               | `#F4E9D4` | Recessed cream surfaces                        |
+| `--muted-foreground`                    | `#6D6659` | Secondary text (min 4.5:1 on cream)            |
+| `--border` / `--input`                  | `#17141C` | 2px ink borders on controls/sheets             |
+| `--ring`                                | `#2F55E8` | Focus ring                                     |
 
 Playful exception to "one accent": the palette is a toy-box sticker set. Rules: **cobalt** owns actions/links/focus, **butter** is the stage/sheet highlight, **coral** is for destroy/energy, **mint/sky** are sticker/status colours only. Never colour body text with accents.
 
 ## Typography
 
-| Role | Family | Weight / size |
-|---|---|---|
-| Display | **Bricolage Grotesque Variable** | 800, tight tracking `-0.045em`; hero 40–64px, headings 28–40px |
-| Body / UI | **Space Grotesk Variable** | 400–600; body 16px/1.6, UI 14–15px, meta 12–13px |
-| Handwritten accents | **Caveat** | 600–700; signatures, "to/from" on paper, small margin notes |
-| Mono (rare, stamps/labels) | system monospace | 10–11px, `tracking-[0.14em]`, uppercase for technical stamps only |
+| Role                       | Family                           | Weight / size                                                     |
+| -------------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| Display                    | **Bricolage Grotesque Variable** | 800, tight tracking `-0.045em`; hero 40–64px, headings 28–40px    |
+| Body / UI                  | **Space Grotesk Variable**       | 400–600; body 16px/1.6, UI 14–15px, meta 12–13px                  |
+| Handwritten accents        | **Caveat**                       | 600–700; signatures, "to/from" on paper, small margin notes       |
+| Mono (rare, stamps/labels) | system monospace                 | 10–11px, `tracking-[0.14em]`, uppercase for technical stamps only |
 
 Fonts are self-hosted through `@fontsource` (PWA/offline safe) — never a CDN inside the gift runtime. The offline gift `.html` embeds only the subset it needs as base64 or falls back to the serif/sans stacks with `font-family` stack values.
 
@@ -87,16 +87,16 @@ Fonts are self-hosted through `@fontsource` (PWA/offline safe) — never a CDN i
 
 ## Motion values
 
-| Token | Value | Use |
-|---|---|---|
-| micro | 200ms ease-out | hover, focus, press |
-| enter | 240ms `cubic-bezier(.34,1.56,.64,1)` | dialogs, toasts, panels |
-| exit | 160ms ease-in | dismissals |
-| bounce | `cubic-bezier(.34,1.56,.64,1)` | box hop, lid, sticker pop |
-| boxHop | 620ms bounce | tapping the gift box |
-| sheetUnfold | 480ms ease-out | paper rising out of the box |
-| crumple | 700ms cubic-bezier(.55,0,.35,1) + 2 bounces | delete sheet → bin |
-| undoWindow | 8000ms | undo toast after crumple |
+| Token       | Value                                       | Use                         |
+| ----------- | ------------------------------------------- | --------------------------- |
+| micro       | 200ms ease-out                              | hover, focus, press         |
+| enter       | 240ms `cubic-bezier(.34,1.56,.64,1)`        | dialogs, toasts, panels     |
+| exit        | 160ms ease-in                               | dismissals                  |
+| bounce      | `cubic-bezier(.34,1.56,.64,1)`              | box hop, lid, sticker pop   |
+| boxHop      | 620ms bounce                                | tapping the gift box        |
+| sheetUnfold | 480ms ease-out                              | paper rising out of the box |
+| crumple     | 700ms cubic-bezier(.55,0,.35,1) + 2 bounces | delete sheet → bin          |
+| undoWindow  | 8000ms                                      | undo toast after crumple    |
 
 ## Copy
 
@@ -106,12 +106,12 @@ Plain, warm, specific. Sentence case for UI. Allowed exclamations only on celebr
 
 Four kits recolour the gift box through CSS variables on the scene root (`data-occasion`). Ink outlines, hard shadows and the 3D box are unchanged.
 
-| Kit | Box | Ribbon | Badge | Stage |
-|---|---|---|---|---|
-| Birthday | coral | butter | cake | coral |
-| Wedding | cream | cobalt | rings | cobalt (default) |
-| Graduation | mint | ink | cap | green |
-| New baby | sky | coral | pram | light sky (ink hint text) |
+| Kit        | Box   | Ribbon | Badge | Stage                     |
+| ---------- | ----- | ------ | ----- | ------------------------- |
+| Birthday   | coral | butter | cake  | coral                     |
+| Wedding    | cream | cobalt | rings | cobalt (default)          |
+| Graduation | mint  | ink    | cap   | green                     |
+| New baby   | sky   | coral  | pram  | light sky (ink hint text) |
 
 - **Box tray:** five die-cut sticker tiles under the sheet (Classic · free, then the four kits at ₦500). Selected tile is butter. Mono price stamps are the one place mono type is allowed.
 - **Sheet preview:** the kit's washi tape colour plus three kit stickers around the sheet while it is picked.
@@ -123,13 +123,15 @@ Four kits recolour the gift box through CSS variables on the scene root (`data-o
 
 - **Stamps are not stickers.** Free ink marks (smiley, heart, star, flower, scrawled "thank you", lightning bolt) look pressed into the paper in cobalt or coral ink — no backing disc, `mix-blend-multiply`, slight tilt. Up to **3 free ink stamps** per sheet. Paid stamps are keepsakes: coral heart wax seal, cobalt star wax seal, gold-foil "with love", and a ring postmark dated with the send day. **₦200 per note** unlocks the wax & foil set; any number may be placed (24 stamps total cap).
 - **Placing:** tap a stamp in the tray, then tap the paper to place it (normalised `x`/`y` 0–1 of the sheet, stored in `design.stamps[]`). Drag a placed stamp to nudge it; tap it to remove it. Composer and runtime draw the same inline SVG (`src/gift-runtime/stamps.ts`).
-- **Pictures:** up to **3 photos per note, ₦500 per note**. Taped snapshot print — cream border, butter washi tape on one corner, 2px ink outline, hard shadow, tilted. Drag to move, corner handle resizes (proportions locked), top handle tilts; tray controls bring forward / send back (array order = layer order) and remove. Photos may sit anywhere, even over the writing.
+- **Pictures:** up to **3 photos per note, ₦500 per note**. Taped snapshot print — cream border, butter washi tape on one corner, 2px ink outline, hard shadow, tilted. Drag to move, two-finger pinch or corner handle resizes (proportions locked, 12–85% of paper width), top handle tilts; tray controls bring forward / send back (array order = layer order) and remove. Photos may sit anywhere, even over the writing.
 - **Reader's tap-to-lift:** in the gift runtime a photo is a button; tapping fades/shrinks it to a ghost (opacity .12) so the words underneath can be read, tapping again puts it back. Reduced motion switches instantly.
 - **Photo bytes:** shrunk on the device to a 1200px JPEG (quality stepped to fit ≤ 600k chars), stored in `messages.photos` (jsonb; excluded from shelf list queries). Both `/g/$token` and the downloaded `.html` embed them as `data:image/jpeg;base64,…` (CSP `img-src data:` already permits it) — an offline file with three photos grows to a couple of MB. Drafts keep photo bytes locally (`photoData` in IndexedDB).
 - **One price for the note:** `quoteNote` adds ₦500 box/time lock + ₦200 paid stamps + ₦500 photos. The seal button shows the total (e.g. `Seal & send · ₦1,200`), the checkout sheet itemises each extra, and one Paystack order covers the whole total and is consumed atomically on seal.
 - Pricing constants live in `src/lib/occasions.ts`: `PREMIUM_PRICE_NAIRA` 500, `PAID_STAMP_PRICE_NAIRA` 200, `PHOTO_PRICE_NAIRA` 500.
 
 ## Decision log (append-only)
+
+- **2026-12-18 · Shared paper, pinch resizing and no payment flash** — The gift runtime sheet now uses the composer's own paper styles (`src/gift-runtime/paper.css`: ruled cream sheet, butter/kit washi tape, 17px/32px body with a 224px minimum, signature row, 48px stamps, shared photo print), so stamps and photos stored as paper fractions land in the same place in the box scene. Placed photos also resize with a two-finger pinch (same 12–85% width limits as the corner handle). The active draft is snapshotted synchronously in `localStorage` (`thankful:active-draft:v1`) and restored before first paint, so returning from Paystack or reloading never flashes an empty sheet while IndexedDB opens; IndexedDB stays the source of truth.
 
 - **2026-12-18 · Stamps & pictures ship as paid extras** — Free ink stamps are capped at 3 per note; wax/foil stamps are ₦200 per note; up to 3 taped photos are ₦500 per note. Extras add up to one total paid in one Paystack order that is consumed atomically on seal (replaces flat ₦500 orders). Stamps are deliberately ink/wax/foil rather than more die-cut stickers so they stay distinct from box stickers. Photos may cover text; the recipient taps a photo to lift it aside. Photo bytes live in `messages.photos` jsonb and are embedded in both the share link and the offline `.html`; `messages` gains a `photos` column (migration `0003`).
 

@@ -6,7 +6,7 @@ import { PlacedStamp } from './placed-stamp'
 export function SheetDecorLayer({ decor }: { decor: SheetDecor }) {
   if (decor.stamps.length === 0 && decor.photos.length === 0) return null
   return (
-    <div data-decor-ui className="pointer-events-none absolute inset-0">
+    <div data-decor-ui className="paper-decor">
       {decor.stamps.map((stamp, index) => (
         <PlacedStamp
           key={stamp.id}

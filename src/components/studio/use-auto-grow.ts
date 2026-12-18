@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+
+const useIsomorphicLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /**
  * Keeps a borderless textarea exactly as tall as its content.
@@ -14,7 +17,7 @@ export function useAutoGrow<T extends HTMLTextAreaElement>(value: string) {
     node.style.height = `${node.scrollHeight}px`
   }, [])
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     resize()
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)

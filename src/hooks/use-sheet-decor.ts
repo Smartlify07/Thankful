@@ -108,13 +108,18 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
 
   const moveStamp = useCallback(
     (id: string, x: number, y: number) =>
-      writeStamps(moveStampPlacement(stamps, id, x, y)),
-    [stamps, writeStamps],
+      updateDesign((design) =>
+        withStamps(design, moveStampPlacement(design.stamps ?? [], id, x, y)),
+      ),
+    [updateDesign],
   )
 
   const removeStamp = useCallback(
-    (id: string) => writeStamps(removeStampPlacement(stamps, id)),
-    [stamps, writeStamps],
+    (id: string) =>
+      updateDesign((design) =>
+        withStamps(design, removeStampPlacement(design.stamps ?? [], id)),
+      ),
+    [updateDesign],
   )
 
   const addPhotoFiles = useCallback(
@@ -166,8 +171,13 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
 
   const updatePhoto = useCallback(
     (id: string, patch: Partial<PhotoPlacement>) =>
-      writePhotos(updatePhotoPlacement(photos, id, patch)),
-    [photos, writePhotos],
+      updateDesign((design) =>
+        withPhotos(
+          design,
+          updatePhotoPlacement(design.photos ?? [], id, patch),
+        ),
+      ),
+    [updateDesign],
   )
 
   const reorderPhoto = useCallback(

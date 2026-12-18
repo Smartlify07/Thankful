@@ -58,17 +58,11 @@ export function PaperSheet({
             : undefined
         }
         className={cn(
-          'paper-ruled relative rotate-[0.7deg] rounded-[10px] border-2 border-ink px-6 pt-14 pb-7 shadow-hard sm:px-9 sm:pt-16',
+          'paper-face paper-ruled',
           armed ? 'cursor-crosshair' : 'cursor-text',
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'pointer-events-none absolute top-0 left-1/2 h-[26px] w-[108px] -translate-x-1/2 -translate-y-1/2 -rotate-2 rounded-[2px] border-2 border-ink bg-butter shadow-[2px_2px_0_0_var(--ink)]',
-            tapeClassName,
-          )}
-        />
+        <span aria-hidden="true" className={cn('paper-tape', tapeClassName)} />
         <PaperSalutation
           recipientName={recipientName}
           onRecipientChange={onRecipientChange}
@@ -82,7 +76,7 @@ export function PaperSheet({
           maxLength={maxLength > 0 ? maxLength : undefined}
           rows={1}
           spellCheck
-          className="mt-2 block min-h-[224px] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-sans text-[17px] leading-8 font-medium text-ink caret-cobalt outline-none selection:bg-butter selection:text-ink placeholder:text-muted-foreground/70"
+          className="paper-body"
         />
         <PaperFooter
           bodyLength={body.length}

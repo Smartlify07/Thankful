@@ -1,3 +1,4 @@
+import './paper.css'
 import './scene.css'
 import { formatLockEta, formatLockWhen, isLockedAt } from './lock'
 import { PREMIUM_CONFETTI_COUNT } from './occasions'

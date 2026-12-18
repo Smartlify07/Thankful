@@ -27,7 +27,9 @@ describe('occasion kits', () => {
         expect(STICKER_IDS).toContain(id)
       }
       for (const id of kit.dressing) expect(kit.stickers).toContain(id)
-      expect(kit.tapeClass).toMatch(/^bg-(coral|cobalt|mint|sky)$/)
+      expect(kit.tapeClass).toMatch(
+        /^\[--paper-tape-color:var\(--(coral|cobalt|mint|sky)\)\]$/,
+      )
     }
   })
 

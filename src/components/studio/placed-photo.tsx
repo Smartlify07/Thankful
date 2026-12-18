@@ -1,5 +1,6 @@
 import { MoveDiagonal2, RotateCw } from 'lucide-react'
 import type {
+  CSSProperties,
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react'
@@ -53,14 +54,16 @@ export function PlacedPhoto({
           onRemove(photo.id)
         }
       }}
-      style={{
-        left: `${photo.x * 100}%`,
-        top: `${photo.y * 100}%`,
-        width: `${photo.w * 100}%`,
-        transform: `translate(-50%, -50%) rotate(${photo.r}deg)`,
-        zIndex: 20 + index,
-      }}
-      className="pointer-events-auto absolute cursor-grab touch-none rounded-[4px] select-none focus-visible:outline-none active:cursor-grabbing"
+      style={
+        {
+          left: `${photo.x * 100}%`,
+          top: `${photo.y * 100}%`,
+          '--w': `${photo.w * 100}%`,
+          '--r': `${photo.r}deg`,
+          zIndex: 20 + index,
+        } as CSSProperties
+      }
+      className="paper-photo pointer-events-auto cursor-grab touch-none rounded-[4px] select-none focus-visible:outline-none active:cursor-grabbing"
     >
       <PhotoPrint dataUrl={dataUrl} aspect={photo.aspect} selected={selected} />
       {selected ? (

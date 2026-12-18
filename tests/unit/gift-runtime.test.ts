@@ -211,7 +211,7 @@ describe('gift runtime — design defaults and weird inputs', () => {
     expect(allEight.match(/class="sticker s\d"/g)).toHaveLength(8)
     expect(allEight.match(/class="sticker-svg"/g)).toHaveLength(8)
     expect(allEight).toContain('data-sheet="taped"')
-    expect(allEight).toContain('class="sheet-tape"')
+    expect(allEight).toContain('class="paper-tape"')
 
     expect(() =>
       renderGiftHtml({
@@ -272,9 +272,14 @@ describe('gift runtime — note body paragraphs and signature', () => {
       senderName: '  Obinna  ',
       body: 'Thank you',
     })
-    expect(html).toContain('<h1 class="sheet-to">To Ada,</h1>')
-    expect(html).toContain('<p class="sheet-sign">— Obinna</p>')
-    expect(html).toContain('<p class="sheet-footer">Sent with Thankful</p>')
+    expect(html).toContain('<h1 class="sheet-to paper-salutation">To Ada,</h1>')
+    expect(html).toContain('<p class="sheet-sign paper-sign">— Obinna</p>')
+    expect(html).toContain(
+      '<p class="sheet-footer paper-meta">Sent with Thankful</p>',
+    )
+    // Every note opens on the composer's ruled, taped paper.
+    expect(html).toContain('class="sheet paper-face paper-ruled"')
+    expect(html).toContain('class="paper-tape"')
 
     for (const senderName of ['', '   ']) {
       const noSign = renderGiftHtml({
@@ -282,7 +287,7 @@ describe('gift runtime — note body paragraphs and signature', () => {
         senderName,
         body: 'Thank you',
       })
-      expect(noSign).not.toContain('<p class="sheet-sign">')
+      expect(noSign).not.toContain('<p class="sheet-sign')
     }
   })
 })

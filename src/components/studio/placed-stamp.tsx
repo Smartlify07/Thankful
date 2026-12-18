@@ -1,6 +1,7 @@
 import type { StampPlacement } from '@/lib/contracts'
+import type { CSSProperties } from 'react'
 import { useStampDrag } from '@/hooks/use-stamp-drag'
-import { STAMP_LABELS, isInkStamp } from '@/lib/stamps'
+import { STAMP_LABELS } from '@/lib/stamps'
 import { cn } from '@/lib/utils'
 import { StampArt } from './stamp-art'
 
@@ -19,7 +20,6 @@ export function PlacedStamp({
   onRemove,
 }: PlacedStampProps) {
   const handlePointerDown = useStampDrag(placement, onMove, onRemove)
-  const luxe = !isInkStamp(placement.stamp)
   const label = STAMP_LABELS[placement.stamp]
 
   return (
@@ -33,18 +33,17 @@ export function PlacedStamp({
         event.stopPropagation()
         if (event.detail === 0) onRemove(placement.id)
       }}
-      style={{
-        left: `${placement.x * 100}%`,
-        top: `${placement.y * 100}%`,
-        transform: `translate(-50%, -50%) rotate(${placement.r}deg)`,
-        zIndex: 10 + index,
-      }}
+      style={
+        {
+          left: `${placement.x * 100}%`,
+          top: `${placement.y * 100}%`,
+          '--r': `${placement.r}deg`,
+          zIndex: 10 + index,
+        } as CSSProperties
+      }
       className={cn(
-        'pointer-events-auto absolute size-12 cursor-grab touch-none rounded-full p-0.5 select-none',
+        'paper-stamp pointer-events-auto cursor-grab touch-none p-0.5 select-none',
         'focus-visible:ring-3 focus-visible:ring-butter focus-visible:outline-none active:cursor-grabbing',
-        luxe
-          ? 'drop-shadow-[2px_2px_0_rgba(23,20,28,0.35)]'
-          : 'mix-blend-multiply',
       )}
     >
       <StampArt stamp={placement.stamp} className="h-full w-full" />

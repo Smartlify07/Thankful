@@ -1,11 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import type { GiftDesign } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
 import { cloneDraft, createEmptyDraft } from '@/lib/draft-schema'
+import {
+  clearActiveDraft,
+  readActiveDraft,
+  writeActiveDraft,
+} from '@/lib/active-draft'
+import { browserStorage } from '@/lib/checkout-state'
 import type { OccasionId } from '@/lib/occasions'
 import type { UseDraftsResult } from './use-drafts'
 
 export type ComposerSaveState = 'idle' | 'saving' | 'saved'
+
+const useIsomorphicLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 export function draftHasContent(draft: Draft): boolean {
   return Boolean(
@@ -23,17 +38,50 @@ export function useComposer(drafts: UseDraftsResult) {
   const [saveState, setSaveState] = useState<ComposerSaveState>('idle')
   const [hydrated, setHydrated] = useState(false)
   const loadedRef = useRef(false)
+  const hadContentRef = useRef(false)
   const { ready, drafts: savedDrafts, saveDraft } = drafts
+
+  // Before first paint: put the cached sheet back so a reload (payment return,
+  // refresh) never flashes an empty paper while IndexedDB opens.
+  useIsomorphicLayoutEffect(() => {
+    const cached = readActiveDraft(browserStorage())
+    if (cached && draftHasContent(cached)) {
+      setDraft((current) =>
+        draftHasContent(current) ? current : cloneDraft(cached),
+      )
+    }
+  }, [])
+
+  // Keep the synchronous snapshot in step with every edit.
+  useEffect(() => {
+    if (draftHasContent(draft)) {
+      hadContentRef.current = true
+      writeActiveDraft(browserStorage(), draft)
+    } else if (hadContentRef.current) {
+      hadContentRef.current = false
+      clearActiveDraft(browserStorage())
+    }
+  }, [draft])
 
   useEffect(() => {
     if (!ready || loadedRef.current) return
     loadedRef.current = true
     const newest = savedDrafts.at(0)
-    if (newest && draftHasContent(newest) && !draftHasContent(draft)) {
-      setDraft(cloneDraft(newest))
+    if (newest && draftHasContent(newest)) {
+      setDraft((current) => {
+        if (!draftHasContent(current)) return cloneDraft(newest)
+        if (
+          current.id === newest.id &&
+          !current.photoData &&
+          newest.photoData
+        ) {
+          return { ...cloneDraft(current), photoData: { ...newest.photoData } }
+        }
+        return current
+      })
     }
     setHydrated(true)
-  }, [ready, savedDrafts, draft])
+  }, [ready, savedDrafts])
 
   useEffect(() => {
     if (!ready) return
@@ -106,6 +154,7 @@ export function useComposer(drafts: UseDraftsResult) {
   }, [])
 
   const resetSheet = useCallback(() => {
+    clearActiveDraft(browserStorage())
     setSaveState('idle')
     setDraft(createEmptyDraft())
   }, [])

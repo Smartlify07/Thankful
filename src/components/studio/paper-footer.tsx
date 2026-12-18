@@ -17,7 +17,7 @@ export function PaperFooter({
 }: PaperFooterProps) {
   const budget = getCharBudget(bodyLength, maxLength)
   return (
-    <div className="mt-5 flex items-end justify-between gap-4">
+    <div className="paper-footer">
       {budget.visible ? (
         <p
           aria-live="polite"

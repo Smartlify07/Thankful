@@ -106,8 +106,8 @@ test('free ink stamps: three max, tap to remove, and the recipient sees them', a
   const download = await downloadPromise
   const filePath = await download.path()
   const html = await readFile(filePath, 'utf-8')
-  expect(html.match(/class="sheet-stamp"/g)).toHaveLength(2)
-  expect(html).not.toContain('class="sheet-photo"')
+  expect(html.match(/class="sheet-stamp paper-stamp"/g)).toHaveLength(2)
+  expect(html).not.toContain('class="sheet-photo')
   await dialog.getByRole('button', { name: 'Done' }).click()
 
   const recipientContext = await browser.newContext()
@@ -123,6 +123,63 @@ test('free ink stamps: three max, tap to remove, and the recipient sees them', a
   await recipientContext.close()
 
   await cleanUpNote(page, name)
+  expect(errors).toEqual([])
+})
+
+test('two-finger pinch resizes a placed photo proportionally', async ({
+  page,
+}) => {
+  const errors = trackErrors(page)
+  const name = `Pinch fan ${stamp()}`
+  await writeNote(page, name)
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'snapshot.png',
+    mimeType: 'image/png',
+    buffer: await makePng(page, '#74E0B5'),
+  })
+  const photo = page.getByRole('group', { name: /^Photo 1/ })
+  await expect(photo).toBeVisible({ timeout: 10_000 })
+  const before = await photo.boundingBox()
+  expect(before).toBeTruthy()
+  const box = before!
+
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
+  await photo.evaluate(
+    (element, center) => {
+      const fire = (
+        target: EventTarget,
+        type: string,
+        pointerId: number,
+        x: number,
+        y: number,
+      ) => {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId,
+            pointerType: 'touch',
+            isPrimary: pointerId === 1,
+            clientX: x,
+            clientY: y,
+          }),
+        )
+      }
+      const { cx: x, cy: y } = center
+      fire(element, 'pointerdown', 1, x - 24, y)
+      fire(element, 'pointerdown', 2, x + 24, y)
+      fire(window, 'pointermove', 1, x - 48, y)
+      fire(window, 'pointermove', 2, x + 48, y)
+      fire(window, 'pointerup', 1, x - 48, y)
+      fire(window, 'pointerup', 2, x + 48, y)
+    },
+    { cx, cy },
+  )
+
+  await expect
+    .poll(async () => (await photo.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(box.width * 1.4)
   expect(errors).toEqual([])
 })
 
@@ -256,7 +313,7 @@ test('pictures and paid stamps share one ₦1,200 payment and lift aside to read
   const html = await readFile(await download.path(), 'utf-8')
   expect(html).toContain('data-occasion="birthday"')
   expect(html).toContain('data-luxe="true"')
-  expect(html.match(/class="sheet-photo"/g)).toHaveLength(1)
+  expect(html.match(/class="sheet-photo paper-photo"/g)).toHaveLength(1)
   expect(html).toContain('data:image/jpeg;base64,')
   await dialog.getByRole('button', { name: 'Done' }).click()
 
@@ -290,7 +347,7 @@ test('pictures and paid stamps share one ₦1,200 payment and lift aside to read
   await shelfDialog.getByRole('button', { name: /Download gift file/ }).click()
   const shelfFile = await (await shelfDownload).path()
   const shelfHtml = await readFile(shelfFile, 'utf-8')
-  expect(shelfHtml).toContain('class="sheet-photo"')
+  expect(shelfHtml).toContain('class="sheet-photo paper-photo"')
   expect(shelfHtml).toContain('data:image/jpeg;base64,')
   await shelfDialog.getByRole('button', { name: 'Done' }).click()
 

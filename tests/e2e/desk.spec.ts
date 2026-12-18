@@ -14,14 +14,17 @@ test('write on paper, seal & send, recipient opens the gift, shelf shows opened'
   })
 
   const name = `Ada ${stamp()}`
-  const body = 'Thank you for the soup on the greyest Tuesday. You made the week lighter.'
+  const body =
+    'Thank you for the soup on the greyest Tuesday. You made the week lighter.'
 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Thankful' })).toBeVisible()
   await page.getByLabel('Recipient name').fill(name)
   await page.getByLabel('Your note').fill(body)
   await page.getByLabel('Your name').fill('Obinna')
-  await expect(page.getByText('Saved on this device')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('Saved on this device')).toBeVisible({
+    timeout: 10_000,
+  })
 
   await page.getByRole('button', { name: 'Seal & send' }).click()
 
@@ -51,7 +54,9 @@ test('write on paper, seal & send, recipient opens the gift, shelf shows opened'
   const recipientErrors: Array<string> = []
   recipient.on('pageerror', (error) => recipientErrors.push(error.message))
   await recipient.goto(url)
-  await expect(recipient).toHaveTitle(new RegExp(`A thank-you for ${name.slice(0, 4)}`))
+  await expect(recipient).toHaveTitle(
+    new RegExp(`A thank-you for ${name.slice(0, 4)}`),
+  )
   const frame = recipient.frameLocator('iframe')
   const box = frame.locator('#gift-box')
   await expect(box).toBeVisible()
@@ -75,9 +80,7 @@ test('write on paper, seal & send, recipient opens the gift, shelf shows opened'
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden()
   await card.getByRole('button', { name: 'Toss' }).click()
-  await page
-    .getByRole('button', { name: 'Dismiss and delete now' })
-    .click()
+  await page.getByRole('button', { name: 'Dismiss and delete now' }).click()
   await page.waitForTimeout(800)
 })
 
@@ -86,8 +89,12 @@ test('tossing the sheet crumples it, clears the paper and Undo restores it', asy
 }) => {
   await page.goto('/')
   await page.getByLabel('Recipient name').fill(`Grace ${stamp()}`)
-  await page.getByLabel('Your note').fill('A small note that will be un-tossed.')
-  await expect(page.getByText('Saved on this device')).toBeVisible({ timeout: 10_000 })
+  await page
+    .getByLabel('Your note')
+    .fill('A small note that will be un-tossed.')
+  await expect(page.getByText('Saved on this device')).toBeVisible({
+    timeout: 10_000,
+  })
 
   await page.getByRole('button', { name: 'Toss sheet' }).click()
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
@@ -109,4 +116,34 @@ test('sealed notes cannot share without a recipient and the shelf labels state',
   await page.getByLabel('Your note').fill('Just a body, no name yet.')
   await expect(seal).toBeDisabled()
   await expect(page.getByText('Nothing here yet.')).toBeVisible()
+})
+
+test('reload paints the note from the local snapshot even without IndexedDB', async ({
+  page,
+}) => {
+  const name = `Snapshot ${stamp()}`
+  const body = 'This sheet should be on screen from the first paint.'
+  await page.goto('/')
+  await page.getByLabel('Recipient name').fill(name)
+  await page.getByLabel('Your note').fill(body)
+  await page.getByLabel('Your name').fill('Obinna')
+  await expect(page.getByText('Saved on this device')).toBeVisible({
+    timeout: 10_000,
+  })
+
+  // Returning from Paystack reloads the page; IndexedDB may still be opening.
+  await page.addInitScript(() => {
+    try {
+      Object.defineProperty(window, 'indexedDB', {
+        configurable: true,
+        get: () => undefined,
+      })
+    } catch {
+      // Ignore: the snapshot path is still exercised when the property exists.
+    }
+  })
+  await page.reload()
+  await expect(page.getByLabel('Recipient name')).toHaveValue(name)
+  await expect(page.getByLabel('Your note')).toHaveValue(body)
+  await expect(page.getByLabel('Your name')).toHaveValue('Obinna')
 })

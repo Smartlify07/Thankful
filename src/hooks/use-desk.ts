@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { writeActiveDraft } from '@/lib/active-draft'
+import { browserStorage } from '@/lib/checkout-state'
 import type { ShelfMessage } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
 import { cloneDraft } from '@/lib/draft-schema'
@@ -120,6 +122,7 @@ export function useDesk() {
       send.seal()
       return
     }
+    writeActiveDraft(browserStorage(), snapshot)
     await saveDraft(snapshot)
     const bill = cloneDraft(snapshot)
     checkout.requestPayment(snapshot.id, {
