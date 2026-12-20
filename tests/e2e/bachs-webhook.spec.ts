@@ -29,13 +29,13 @@ test('the Bachs webhook rejects a bad signature and accepts a signed event once'
   })
   const headers = { 'content-type': 'application/json' }
 
-  const forged = await request.post('/api/bachs/webhook', {
+  const forged = await request.post('/api/webhook/bachs', {
     data: body,
     headers: { ...headers, 'x-bachs-signature-v2': 't=1,v1=deadbeef' },
   })
   expect(forged.status()).toBe(400)
 
-  const stale = await request.post('/api/bachs/webhook', {
+  const stale = await request.post('/api/webhook/bachs', {
     data: body,
     headers: {
       ...headers,
@@ -44,14 +44,14 @@ test('the Bachs webhook rejects a bad signature and accepts a signed event once'
   })
   expect(stale.status()).toBe(400)
 
-  const accepted = await request.post('/api/bachs/webhook', {
+  const accepted = await request.post('/api/webhook/bachs', {
     data: body,
     headers: { ...headers, 'x-bachs-signature-v2': sign(body) },
   })
   expect(accepted.status()).toBe(200)
 
   // The same event id again is a duplicate, not a second fulfilment.
-  const duplicate = await request.post('/api/bachs/webhook', {
+  const duplicate = await request.post('/api/webhook/bachs', {
     data: body,
     headers: { ...headers, 'x-bachs-signature-v2': sign(body) },
   })

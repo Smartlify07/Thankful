@@ -21,7 +21,7 @@ import {
  * stored before acting, and the order is only marked paid after the checkout
  * itself says completed for the expected amount and currency.
  */
-export const Route = createFileRoute('/api/bachs/webhook')({
+export const Route = createFileRoute('/api/webhook/bachs')({
   server: {
     handlers: {
       POST: async ({ request }) => {

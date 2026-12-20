@@ -5,7 +5,7 @@ Runbook for taking payments live through Bachs. Nothing here touches production 
 ## How Thankful uses Bachs
 
 - Checkout is created server-side with a raw `pricing` amount (no product catalog): the total comes from `quoteNote` for the note's extras.
-- `/api/bachs/webhook` is the only thing that marks an order paid. It verifies `X-Bachs-Signature-V2` on the raw body, stores the event id, retrieves the checkout, matches amount and currency to the order, then marks the order paid and the event finished in one statement.
+- `/api/webhook/bachs` is the only thing that marks an order paid. It verifies `X-Bachs-Signature-V2` on the raw body, stores the event id, retrieves the checkout, matches amount and currency to the order, then marks the order paid and the event finished in one statement.
 - The return page (`orderStatus`) only reads stored order state. Opening a success URL can never seal a note.
 - `sealPremiumNote` consumes a paid order atomically when the note is created.
 
@@ -43,10 +43,10 @@ Runbook for taking payments live through Bachs. Nothing here touches production 
 
 ## 2. Webhook endpoint
 
-- [ ] In the Bachs developer portal → Webhooks, add `https://thankful-pi.vercel.app/api/bachs/webhook`.
+- [ ] In the Bachs developer portal → Webhooks, add `https://thankful-pi.vercel.app/api/webhook/bachs`.
 - [ ] Subscribe to `checkout.completed` and `collection.succeeded` (optionally `checkout.expired` for visibility).
 - [ ] Copy the endpoint's signing secret into `BACHS_WEBHOOK_SECRET`. It is not the API key.
-- [ ] For local work: `bachs listen --forward-to localhost:4310/api/bachs/webhook --events checkout.completed,collection.succeeded` and put the printed session secret in `.env`.
+- [ ] For local work: `bachs listen --forward-to localhost:4310/api/webhook/bachs --events checkout.completed,collection.succeeded` and put the printed session secret in `.env`.
 
 ## 3. Database
 
@@ -119,5 +119,5 @@ Runbook for taking payments live through Bachs. Nothing here touches production 
 ## 7. After launch
 
 - [ ] Keep `BACHS_MOCK` off every Vercel environment, permanently.
-- [ ] Watch `/api/bachs/webhook` responses and the `payment_events` table for the first days: a `500` means handling failed and Bachs retries; a `503` means the checkout was not completed yet.
+- [ ] Watch `/api/webhook/bachs` responses and the `payment_events` table for the first days: a `500` means handling failed and Bachs retries; a `503` means the checkout was not completed yet.
 - [ ] Price changes live in `src/lib/occasions.ts`; existing paid orders keep the amount they were created with.

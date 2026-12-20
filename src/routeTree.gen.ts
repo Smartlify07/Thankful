@@ -12,7 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DesignRouteImport } from './routes/design'
 import { Route as GTokenRouteImport } from './routes/g/$token'
-import { Route as ApiBachsWebhookRouteImport } from './routes/api/bachs/webhook'
+import { Route as ApiWebhookBachsRouteImport } from './routes/api/webhook/bachs'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,9 +29,9 @@ const GTokenRoute = GTokenRouteImport.update({
   path: '/g/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiBachsWebhookRoute = ApiBachsWebhookRouteImport.update({
-  id: '/api/bachs/webhook',
-  path: '/api/bachs/webhook',
+const ApiWebhookBachsRoute = ApiWebhookBachsRouteImport.update({
+  id: '/api/webhook/bachs',
+  path: '/api/webhook/bachs',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -39,34 +39,34 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
   '/g/$token': typeof GTokenRoute
-  '/api/bachs/webhook': typeof ApiBachsWebhookRoute
+  '/api/webhook/bachs': typeof ApiWebhookBachsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
   '/g/$token': typeof GTokenRoute
-  '/api/bachs/webhook': typeof ApiBachsWebhookRoute
+  '/api/webhook/bachs': typeof ApiWebhookBachsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
   '/g/$token': typeof GTokenRoute
-  '/api/bachs/webhook': typeof ApiBachsWebhookRoute
+  '/api/webhook/bachs': typeof ApiWebhookBachsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/design' | '/g/$token' | '/api/bachs/webhook'
+  fullPaths: '/' | '/design' | '/g/$token' | '/api/webhook/bachs'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/design' | '/g/$token' | '/api/bachs/webhook'
-  id: '__root__' | '/' | '/design' | '/g/$token' | '/api/bachs/webhook'
+  to: '/' | '/design' | '/g/$token' | '/api/webhook/bachs'
+  id: '__root__' | '/' | '/design' | '/g/$token' | '/api/webhook/bachs'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DesignRoute: typeof DesignRoute
   GTokenRoute: typeof GTokenRoute
-  ApiBachsWebhookRoute: typeof ApiBachsWebhookRoute
+  ApiWebhookBachsRoute: typeof ApiWebhookBachsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,11 +92,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/bachs/webhook': {
-      id: '/api/bachs/webhook'
-      path: '/api/bachs/webhook'
-      fullPath: '/api/bachs/webhook'
-      preLoaderRoute: typeof ApiBachsWebhookRouteImport
+    '/api/webhook/bachs': {
+      id: '/api/webhook/bachs'
+      path: '/api/webhook/bachs'
+      fullPath: '/api/webhook/bachs'
+      preLoaderRoute: typeof ApiWebhookBachsRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -106,7 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DesignRoute: DesignRoute,
   GTokenRoute: GTokenRoute,
-  ApiBachsWebhookRoute: ApiBachsWebhookRoute,
+  ApiWebhookBachsRoute: ApiWebhookBachsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
