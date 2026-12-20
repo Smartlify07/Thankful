@@ -6,6 +6,8 @@ import { useCrumpleToss } from '@/hooks/use-crumple-toss'
 import { getOccasion } from '@/lib/occasions'
 import { ComposerActions } from './composer-actions'
 import type { ComposerPanelProps } from './composer-panel.types'
+import { InsertRail } from './insert-rail'
+import { PhotoBar } from './photo-bar'
 
 export type { ComposerPanelProps } from './composer-panel.types'
 
@@ -33,6 +35,11 @@ export function ComposerPanel({
 
   return (
     <section aria-label="Write your thank-you note">
+      <InsertRail
+        decor={decor}
+        disabled={isSending || crumple.tossing}
+        priceLabel={priceLabel}
+      />
       <div
         ref={crumple.paperRef}
         className={
@@ -50,13 +57,12 @@ export function ComposerPanel({
           tapeClassName={kit?.tapeClass}
           dressing={<SheetDressing occasion={occasion} />}
           overlay={<SheetDecorLayer decor={decor} />}
-          armed={Boolean(decor.armedStamp)}
-          onPaperPointClick={(point) => {
-            decor.placeStampAt(point)
-          }}
           onEmptyPaperClick={() => decor.selectPhoto(null)}
         />
       </div>
+      {!crumple.tossing ? (
+        <PhotoBar decor={decor} disabled={isSending} />
+      ) : null}
       {options}
       <ComposerActions
         binRef={crumple.binRef}

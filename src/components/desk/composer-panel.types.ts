@@ -18,6 +18,6 @@ export type ComposerPanelProps = {
   priceLabel?: string | null
   onSend: () => void
   onTossed: () => void
-  /** Craft trays, box choice and payment status, rendered under the sheet. */
+  /** Box choice and payment status, rendered under the sheet. */
   options?: ReactNode
 }

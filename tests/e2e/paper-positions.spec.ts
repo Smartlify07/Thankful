@@ -29,10 +29,6 @@ async function makePng(page: Page, color: string): Promise<Buffer> {
   return Buffer.from(dataUrl.split(',')[1] ?? '', 'base64')
 }
 
-async function paperPoint(page: Page, x: number, y: number): Promise<void> {
-  await page.locator('[data-paper-face]').click({ position: { x, y } })
-}
-
 type PaperMetrics = {
   ratio: number
   stampX: number
@@ -92,9 +88,11 @@ test('the opened gift uses the same paper so stamps and photos keep their positi
   await page.getByLabel('Your note').fill(body)
   await page.getByLabel('Your name').fill('Obinna')
 
+  await page.getByRole('button', { name: 'Insert stamp' }).click()
   await page.getByRole('button', { name: 'Heart ink stamp' }).click()
-  await paperPoint(page, 170, 210)
+  await page.keyboard.press('Escape')
 
+  await page.getByRole('button', { name: 'Insert photo' }).click()
   await page.locator('input[type=file]').setInputFiles({
     name: 'snapshot.png',
     mimeType: 'image/png',

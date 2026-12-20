@@ -14,7 +14,5 @@ export type PaperSheetProps = {
   dressing?: ReactNode
   /** Stamps and photos layered on the paper (marked with `data-decor-ui`). */
   overlay?: ReactNode
-  armed?: boolean
-  onPaperPointClick?: (point: { x: number; y: number }) => void
   onEmptyPaperClick?: () => void
 }

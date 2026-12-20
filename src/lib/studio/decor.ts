@@ -25,6 +25,21 @@ export function normalizeRotation(degrees: number): number {
 
 const STAMP_ROTATIONS = [-7, 5, -3, 8, -5, 3, -9, 6]
 
+/** Where a stamp picked from the rail lands: a cascade so picks don't stack. */
+const STAMP_SPOTS = [
+  { x: 0.82, y: 0.2 },
+  { x: 0.18, y: 0.34 },
+  { x: 0.76, y: 0.5 },
+  { x: 0.24, y: 0.64 },
+  { x: 0.7, y: 0.8 },
+] as const
+
+/** Default landing point for the next stamp, wrapping through the spots. */
+export function defaultStampPoint(index: number): { x: number; y: number } {
+  const spot = STAMP_SPOTS[index % STAMP_SPOTS.length] ?? STAMP_SPOTS[0]
+  return { x: spot.x, y: spot.y }
+}
+
 export function inkStampCount(stamps: ReadonlyArray<StampPlacement>): number {
   return stamps.filter((stamp) => isInkStamp(stamp.stamp)).length
 }

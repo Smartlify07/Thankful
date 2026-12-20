@@ -1,13 +1,10 @@
-import { DecorTray } from '@/components/desk/decor-tray'
 import { OccasionTray } from '@/components/desk/occasion-tray'
-import type { SheetDecor } from '@/hooks/use-sheet-decor'
 import type { OccasionId } from '@/lib/occasions'
 import { LockUntilControl } from './lock-until-control'
 
 export type SheetOptionsProps = {
   occasion: OccasionId | null
   onOccasionChange: (id: OccasionId | null) => void
-  decor: SheetDecor
   opensAt?: string
   onOpensAtChange: (opensAt: string | undefined) => void
   disabled?: boolean
@@ -15,11 +12,10 @@ export type SheetOptionsProps = {
   notice?: string | null
 }
 
-/** Everything under the sheet that is not the note itself: craft trays, box and payment status. */
+/** Everything under the sheet that is not the note itself: box and payment status. */
 export function SheetOptions({
   occasion,
   onOccasionChange,
-  decor,
   opensAt,
   onOpensAtChange,
   disabled = false,
@@ -27,7 +23,6 @@ export function SheetOptions({
 }: SheetOptionsProps) {
   return (
     <div className="mt-7 space-y-4">
-      <DecorTray decor={decor} disabled={disabled} />
       <OccasionTray
         value={occasion}
         onChange={onOccasionChange}

@@ -21,10 +21,6 @@ async function writeNote(page: Page, name: string): Promise<void> {
     .fill('Thank you for the soup on the greyest Tuesday.')
 }
 
-async function paperPoint(page: Page, x: number, y: number): Promise<void> {
-  await page.locator('[data-paper-face]').click({ position: { x, y } })
-}
-
 async function makePng(page: Page, color: string): Promise<Buffer> {
   const dataUrl = await page.evaluate((fill) => {
     const canvas = document.createElement('canvas')
@@ -60,12 +56,9 @@ test('free ink stamps: three max, tap to remove, and the recipient sees them', a
   const name = `Ink fan ${stamp()}`
   await writeNote(page, name)
 
-  // Tap a stamp, tap the paper.
+  // Open the rail picker and stamp directly on the paper.
+  await page.getByRole('button', { name: 'Insert stamp' }).click()
   await page.getByRole('button', { name: 'Heart ink stamp' }).click()
-  await expect(
-    page.getByText(/Tap the paper to place your heart stamp/),
-  ).toBeVisible()
-  await paperPoint(page, 150, 130)
   await expect(
     page.getByRole('button', {
       name: /Heart stamp — drag to move, tap to remove/,
@@ -74,9 +67,7 @@ test('free ink stamps: three max, tap to remove, and the recipient sees them', a
   await expect(page.getByText(/Ink stamps · free, 1\/3 used/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Star ink stamp' }).click()
-  await paperPoint(page, 230, 220)
   await page.getByRole('button', { name: 'Flower ink stamp' }).click()
-  await paperPoint(page, 110, 260)
 
   const seal = page.getByRole('button', { name: 'Seal & send', exact: true })
   await expect(seal).toBeEnabled()
@@ -88,13 +79,16 @@ test('free ink stamps: three max, tap to remove, and the recipient sees them', a
   ).toBeDisabled()
 
   // Tapping a placed stamp removes it and frees the slot again.
+  await page.keyboard.press('Escape')
   await page
     .getByRole('button', { name: /Star stamp — drag to move, tap to remove/ })
     .click()
+  await page.getByRole('button', { name: 'Insert stamp' }).click()
   await expect(page.getByText(/Ink stamps · free, 2\/3 used/)).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Bolt ink stamp' }),
   ).toBeEnabled()
+  await page.keyboard.press('Escape')
 
   await seal.click()
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
@@ -132,6 +126,7 @@ test('two-finger pinch resizes a placed photo proportionally', async ({
   const errors = trackErrors(page)
   const name = `Pinch fan ${stamp()}`
   await writeNote(page, name)
+  await page.getByRole('button', { name: 'Insert photo' }).click()
   await page.locator('input[type=file]').setInputFiles({
     name: 'snapshot.png',
     mimeType: 'image/png',
@@ -192,8 +187,8 @@ test('pictures and paid stamps share one ₦1,200 payment and lift aside to read
   await writeNote(page, name)
 
   // Paid wax stamp: ₦200 on its own.
+  await page.getByRole('button', { name: 'Insert stamp' }).click()
   await page.getByRole('button', { name: 'Heart wax seal, paid stamp' }).click()
-  await paperPoint(page, 300, 120)
   await expect(
     page.getByRole('button', { name: /Heart wax seal stamp — drag/ }),
   ).toBeVisible()
@@ -202,16 +197,19 @@ test('pictures and paid stamps share one ₦1,200 payment and lift aside to read
   ).toBeVisible()
 
   // Remove it: the price goes back to free.
+  await page.keyboard.press('Escape')
   await page
     .getByRole('button', { name: /Heart wax seal stamp — drag/ })
     .click()
   await expect(
     page.getByRole('button', { name: 'Seal & send', exact: true }),
   ).toBeVisible()
+  await page.getByRole('button', { name: 'Insert stamp' }).click()
   await page.getByRole('button', { name: 'Heart wax seal, paid stamp' }).click()
-  await paperPoint(page, 300, 120)
+  await page.keyboard.press('Escape')
 
   // Two photos, then bring the first one in front and remove the second.
+  await page.getByRole('button', { name: 'Insert photo' }).click()
   const fileInput = page.locator('input[type=file]')
   await fileInput.setInputFiles({
     name: 'snapshot.png',
@@ -264,6 +262,7 @@ test('pictures and paid stamps share one ₦1,200 payment and lift aside to read
     }
   }
 
+  await page.getByRole('button', { name: 'Insert photo' }).click()
   await fileInput.setInputFiles({
     name: 'second.png',
     mimeType: 'image/png',

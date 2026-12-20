@@ -5,6 +5,7 @@ import {
   canPlaceStamp,
   createPhotoPlacement,
   createStampPlacement,
+  defaultStampPoint,
   giftPhotosForDraft,
   inkStampCount,
   movePhotoLayer,
@@ -52,6 +53,19 @@ describe('stamp placement helpers', () => {
 
     const full = Array.from({ length: 24 }, (_, i) => stamp(i + 10, 'wax-star'))
     expect(canPlaceStamp(full, 'wax-heart')).toBe(false)
+  })
+
+  it('cascades default stamp spots and wraps', () => {
+    expect(defaultStampPoint(0)).toEqual({ x: 0.82, y: 0.2 })
+    expect(defaultStampPoint(5)).toEqual(defaultStampPoint(0))
+    expect(defaultStampPoint(6)).toEqual(defaultStampPoint(1))
+    for (let i = 0; i < 5; i += 1) {
+      const point = defaultStampPoint(i)
+      expect(point.x).toBeGreaterThanOrEqual(0.03)
+      expect(point.x).toBeLessThanOrEqual(0.97)
+      expect(point.y).toBeGreaterThanOrEqual(0.03)
+      expect(point.y).toBeLessThanOrEqual(0.97)
+    }
   })
 
   it('moves within the sheet and removes by id', () => {

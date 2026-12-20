@@ -20,15 +20,14 @@ test('critter postage: paid tray stamp reaches a recipient and the offline gift'
     .getByLabel('Your note')
     .fill('Thank you for the soup on the greyest Tuesday.')
 
+  await page.getByRole('button', { name: 'Insert stamp' }).click()
   await page
     .getByRole('button', { name: 'Critter postage, paid stamp' })
     .click()
-  await page
-    .locator('[data-paper-face]')
-    .click({ position: { x: 280, y: 120 } })
   await expect(
     page.getByRole('button', { name: /Critter postage stamp — drag/ }),
   ).toBeVisible()
+  await page.keyboard.press('Escape')
 
   const seal = page.getByRole('button', { name: 'Seal & send · ₦200' })
   await expect(seal).toBeEnabled()

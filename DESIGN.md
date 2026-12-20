@@ -77,6 +77,7 @@ Fonts are self-hosted through `@fontsource` (PWA/offline safe) — never a CDN i
 - "To ___," renders as editable inline line at top in Bricolage 800 cobalt; body in Space Grotesk 500 ink; signature line in Caveat coral.
 - Type directly into the sheet — tapping anywhere on paper focuses the caret at the end.
 - Soft character budget ~2,000; autosaves as draft to IndexedDB.
+- **Insert rail:** a sticky paper tag at the top of the sheet (Stamp, Photo, and the note's paid total when there is one) so decor is reachable while writing. Its popovers use the same 2px ink border and hard shadow; free ink stamps come first, wax & foil below with one "₦200 at seal" label.
 
 ## The gift box (recipient moment)
 
@@ -119,17 +120,19 @@ Four kits recolour the gift box through CSS variables on the scene root (`data-o
 - **Payment sheet:** the only place a sender types an email (Paystack requires one). Butter header, one input, `Continue to payment`.
 - **Time lock:** an `Opens right away` outline chip; opting in reveals a native date-time picker inside a paper tile. Shelf pill `Locked` (sky) until the box opens.
 
-## Stamps & pictures (craft tray, paid extras)
+## Stamps & pictures (insert rail, paid extras)
 
 - **Stamps are not stickers.** Free ink marks (smiley, heart, star, flower, scrawled "thank you", lightning bolt) look pressed into the paper in cobalt or coral ink — no backing disc, `mix-blend-multiply`, slight tilt. Up to **3 free ink stamps** per sheet. Paid stamps are keepsakes: coral heart wax seal, cobalt star wax seal, gold-foil "with love", a ring postmark dated with the send day, and an illustrated critter postage stamp (perforated cream edge, coral field, houndstooth base, cream-antlered moose with a sleeping cat). **₦200 per note** unlocks the wax & foil set; any number may be placed (24 stamps total cap).
-- **Placing:** tap a stamp in the tray, then tap the paper to place it (normalised `x`/`y` 0–1 of the sheet, stored in `design.stamps[]`). Drag a placed stamp to nudge it; tap it to remove it. Composer and runtime draw the same inline SVG (`src/gift-runtime/stamps.ts`).
-- **Pictures:** up to **3 photos per note, ₦500 per note**. Taped snapshot print — cream border, butter washi tape on one corner, 2px ink outline, hard shadow, tilted. Drag to move, two-finger pinch or corner handle resizes (proportions locked, 12–85% of paper width), top handle tilts; tray controls bring forward / send back (array order = layer order) and remove. Photos may sit anywhere, even over the writing.
+- **Placing:** open the sticky insert rail above the sheet, pick a stamp, and it lands on the next default spot (normalised `x`/`y` 0–1 of the sheet, stored in `design.stamps[]`). Drag a placed stamp to nudge it; tap it to remove it. The paper is never "armed" for placement, so tapping it always means typing. Composer and runtime draw the same inline SVG (`src/gift-runtime/stamps.ts`).
+- **Pictures:** up to **3 photos per note, ₦500 per note**. Taped snapshot print — cream border, butter washi tape on one corner, 2px ink outline, hard shadow, tilted. Drag to move, two-finger pinch or corner handle resizes (proportions locked, 12–85% of paper width), top handle tilts; the controls under the sheet bring forward / send back (array order = layer order) and remove. Photos may sit anywhere, even over the writing.
 - **Reader's tap-to-lift:** in the gift runtime a photo is a button; tapping fades/shrinks it to a ghost (opacity .12) so the words underneath can be read, tapping again puts it back. Reduced motion switches instantly.
 - **Photo bytes:** shrunk on the device to a 1200px JPEG (quality stepped to fit ≤ 600k chars), stored in `messages.photos` (jsonb; excluded from shelf list queries). Both `/g/$token` and the downloaded `.html` embed them as `data:image/jpeg;base64,…` (CSP `img-src data:` already permits it) — an offline file with three photos grows to a couple of MB. Drafts keep photo bytes locally (`photoData` in IndexedDB).
 - **One price for the note:** `quoteNote` adds ₦500 box/time lock + ₦200 paid stamps + ₦500 photos. The seal button shows the total (e.g. `Seal & send · ₦1,200`), the checkout sheet itemises each extra, and one Paystack order covers the whole total and is consumed atomically on seal.
 - Pricing constants live in `src/lib/occasions.ts`: `PREMIUM_PRICE_NAIRA` 500, `PAID_STAMP_PRICE_NAIRA` 200, `PHOTO_PRICE_NAIRA` 500.
 
 ## Decision log (append-only)
+
+- **2026-12-20 · Insert rail replaces the craft tray** — Stamps and photos are picked from a sticky paper tag at the top of the sheet instead of a tray below it, and land on the sheet immediately at a cascading default spot (`defaultStampPoint`) rather than arm-then-tap. The wax & foil group keeps its single ₦200-at-seal label, the photo popover closes once the file is read, and the front/back/remove controls sit under the sheet only while a photo is selected. `/p`-style shortcuts are deferred to a later slice. Popover primitive added from the shadcn registry.
 
 - **2026-12-20 · Three.js gift box** — The recipient box is now a real WebGL scene (`src/gift-runtime/box3d.ts` + `box3d-build.ts`, three.js bundled inline) instead of CSS faces: a toon-shaded butter cube with an ink silhouette, ribbon cross, a separate lid with a bow that springs off during the 620ms hop, pointer tilt, and a soft contact shadow that pulls in as the box rises. Colours still come from the existing CSS variables, so all four occasion kits recolour the 3D box unchanged. The DOM cube remains the no-WebGL fallback, the `#gift-box` button keeps its accessible label, and reduced motion renders a static box. The offline file stays fully self-contained (no network); the document budget rises from 250 KB to 900 KB (`GIFT_MAX_BYTES`, measured ~720 KB with fonts).
 

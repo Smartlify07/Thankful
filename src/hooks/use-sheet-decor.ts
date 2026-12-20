@@ -10,6 +10,7 @@ import {
   canPlaceStamp,
   createPhotoPlacement,
   createStampPlacement,
+  defaultStampPoint,
   inkStampCount,
   movePhotoLayer,
   moveStampPlacement,
@@ -20,7 +21,6 @@ import {
 } from '@/lib/studio/decor'
 import type { LayerDirection } from '@/lib/studio/decor'
 import { readPhotoFile } from '@/lib/studio/photo-file'
-import { STAMP_LABELS } from '@/lib/stamps'
 import type { StampId } from '@/lib/stamps'
 
 type Args = {
@@ -47,7 +47,6 @@ function withPhotos(design: GiftDesign, photos: PhotoPlacement[]): GiftDesign {
 
 /** Stamp + photo placement state for the composer sheet. */
 export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
-  const [armedStamp, setArmedStamp] = useState<StampId | null>(null)
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [photoBusy, setPhotoBusy] = useState(false)
@@ -59,10 +58,7 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setArmedStamp(null)
-        setSelectedPhotoId(null)
-      }
+      if (event.key === 'Escape') setSelectedPhotoId(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -77,33 +73,21 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
     [updateDesign],
   )
 
-  const armStamp = useCallback(
+  /** Drops a stamp on the next default spot; the paper stays paper. */
+  const placeStamp = useCallback(
     (stamp: StampId) => {
-      setArmedStamp((current) => {
-        if (current === stamp) return null
-        return canPlaceStamp(stamps, stamp) ? stamp : current
-      })
-      setSelectedPhotoId(null)
-    },
-    [stamps],
-  )
-
-  /** Places the armed stamp at a 0–1 point on the sheet. True when placed. */
-  const placeStampAt = useCallback(
-    (point: { x: number; y: number }): boolean => {
-      if (!armedStamp || !canPlaceStamp(stamps, armedStamp)) return false
+      if (!canPlaceStamp(stamps, stamp)) return
+      const point = defaultStampPoint(stamps.length)
       const placement = createStampPlacement(
-        armedStamp,
+        stamp,
         point.x,
         point.y,
         stamps.length,
       )
       writeStamps([...stamps, placement])
-      setArmedStamp(null)
       setSelectedPhotoId(null)
-      return true
     },
-    [armedStamp, stamps, writeStamps],
+    [stamps, writeStamps],
   )
 
   const moveStamp = useCallback(
@@ -161,7 +145,6 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
         writePhotos([...photos, ...layouts].slice(0, MAX_PHOTOS))
         updatePhotoData((previous) => ({ ...previous, ...batch }))
         setSelectedPhotoId(layouts.at(-1)?.id ?? null)
-        setArmedStamp(null)
       } finally {
         setPhotoBusy(false)
       }
@@ -201,13 +184,11 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
     photos,
     photoData,
     inkCount,
-    armedStamp,
-    armedLabel: armedStamp ? STAMP_LABELS[armedStamp] : null,
     selectedPhotoId,
     photoError,
     photoBusy,
-    armStamp,
-    placeStampAt,
+    canStamp: (stamp: StampId) => canPlaceStamp(stamps, stamp),
+    placeStamp,
     moveStamp,
     removeStamp,
     addPhotoFiles,
