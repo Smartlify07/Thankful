@@ -45,7 +45,7 @@ test('an occasion box is paid for before it seals, and opens as a birthday box',
   await expect(seal).toBeEnabled()
   await seal.click()
 
-  // One email field, only because Paystack requires one.
+  // One email field, only because a receipt needs an address.
   const sheet = page.getByRole('dialog', { name: 'Pay ₦500 to seal this note' })
   await expect(sheet.getByText('Birthday box')).toBeVisible()
   await sheet
@@ -53,8 +53,8 @@ test('an occasion box is paid for before it seals, and opens as a birthday box',
     .fill(`tunde-${stamp()}@example.com`)
   await sheet.getByRole('button', { name: 'Continue to payment' }).click()
 
-  // The simulated Paystack returns the payer straight to the desk, which
-  // confirms the payment and seals the note by itself.
+  // The simulated Bachs returns the payer straight to the desk, which
+  // reads the paid order and seals the note by itself.
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
   await expect(dialog).toBeVisible({ timeout: 20_000 })
   await expect(
@@ -97,16 +97,16 @@ test('a payment started in a tab that closed is picked up when the desk reopens'
   const sheet = page.getByRole('dialog')
   await sheet.getByLabel('Email for your receipt').fill('ngozi@example.com')
 
-  // The payer lands on Paystack's page and never comes back in this tab.
-  await page.route(/\/\?trxref=/, (route) =>
+  // The payer lands on Bachs' page and never comes back in this tab.
+  await page.route(/\/\?checkout_id=/, (route) =>
     route.fulfill({
       status: 200,
       contentType: 'text/html',
-      body: '<!doctype html><title>Paystack</title>Paystack checkout',
+      body: '<!doctype html><title>Bachs</title>Bachs checkout',
     }),
   )
   await sheet.getByRole('button', { name: 'Continue to payment' }).click()
-  await page.waitForURL(/trxref=/)
+  await page.waitForURL(/checkout_id=/)
   await page.close()
 
   const reopened = await context.newPage()

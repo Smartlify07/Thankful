@@ -22,7 +22,7 @@ export const PAID_STAMP_PRICE_NAIRA = 200
 export const PHOTO_PRICE_NAIRA = 500
 export const PREMIUM_CURRENCY = 'NGN'
 
-/** Paystack references allow only `-`, `.` and alphanumerics. */
+/** Our order reference: URL-safe and unique per provider account. */
 export const ORDER_REFERENCE_PATTERN = /^tk-[0-9a-f]{32}$/
 
 export type OccasionKit = {

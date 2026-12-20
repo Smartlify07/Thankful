@@ -33,7 +33,12 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 240_000,
-    // The e2e run pays with the simulated Paystack; no Paystack key is needed.
-    env: { ...process.env, PAYSTACK_MOCK: '1' },
+    // The e2e run pays with the simulated Bachs; no Bachs key is needed.
+    // The webhook secret lets one test sign a real delivery.
+    env: {
+      ...process.env,
+      BACHS_MOCK: '1',
+      BACHS_WEBHOOK_SECRET: 'whsec_e2e_thankful',
+    },
   },
 })

@@ -1,24 +1,25 @@
 import { createServerFn } from '@tanstack/react-start'
 import {
-  confirmOrderInputSchema,
+  orderStatusInputSchema,
   startCheckoutInputSchema,
 } from '@/lib/contracts'
 import { lockTimeProblem } from '@/lib/lock-time'
 import { PREMIUM_CURRENCY, quoteNote } from '@/lib/occasions'
 import { hashOwnerKey } from '@/lib/owner-key'
+import { publicReturnUrls } from '@/lib/payment-return'
+import { bachsFromEnv } from '@/server/bachs'
 import { getDb } from '@/server/db'
-import { paystackFromEnv } from '@/server/paystack'
 import {
   isRateLimited,
   RateLimitError,
   rateLimitWindowStart,
 } from '@/server/rate-limit'
 import {
+  attachCheckout,
   countOrdersCreatedSince,
   findOrderByReference,
   findUsableOrder,
   insertOrder,
-  markOrderFailed,
   markOrderPaid,
   newOrderReference,
 } from '@/server/repositories/orders'
@@ -67,58 +68,48 @@ export const startPremiumCheckout = createServerFn({ method: 'POST' })
         )
       }
 
-      const { client } = paystackFromEnv()
+      // Fail before writing an order when the deployment has no key.
+      const { provider, mode } = bachsFromEnv()
       const origin = requestOrigin()
       const reference = newOrderReference()
-      const session = await client.initialize({
-        email: data.email,
-        amountKobo: quote.totalKobo,
-        reference,
-        callbackUrl: `${origin}/`,
-        cancelUrl: `${origin}/`,
-      })
       await insertOrder(db, {
         reference,
         ownerKeyHash,
         amountKobo: quote.totalKobo,
         currency: PREMIUM_CURRENCY,
-        provider: 'paystack',
+        provider: 'bachs',
         email: data.email,
       })
-      return { reference, authorizationUrl: session.authorizationUrl }
+
+      // The order and its reference exist first, so a lost response can be
+      // recovered: the idempotency key is derived from the stored reference.
+      const session = await provider.createCheckout(
+        {
+          email: data.email,
+          reference,
+          amountKobo: quote.totalKobo,
+          currency: PREMIUM_CURRENCY,
+          ...publicReturnUrls(origin),
+        },
+        { idempotencyKey: `checkout-${reference}` },
+      )
+      await attachCheckout(db, reference, session.checkoutId)
+
+      // The simulation stands in for the payer and the webhook together; the
+      // return page still only reads the order afterwards.
+      if (mode === 'mock') await markOrderPaid(db, reference, new Date())
+      return { reference, authorizationUrl: session.checkoutUrl }
     },
   )
 
-/** Asks Paystack what happened to a payment and records the answer. */
-export const confirmOrder = createServerFn({ method: 'POST' })
-  .validator(confirmOrderInputSchema)
+/**
+ * Reads what the webhook has already stored about an order. The success page
+ * never marks an order paid: only a verified Bachs event can do that.
+ */
+export const orderStatus = createServerFn({ method: 'POST' })
+  .validator(orderStatusInputSchema)
   .handler(async ({ data }): Promise<{ status: OrderConfirmation }> => {
-    const db = getDb()
-    const order = await findOrderByReference(db, data.reference)
+    const order = await findOrderByReference(getDb(), data.reference)
     if (!order) return { status: 'missing' }
-    if (order.status === 'consumed' || order.status === 'paid') {
-      return { status: order.status }
-    }
-
-    const { client, mode } = paystackFromEnv()
-    const result = await client.verify(order.reference)
-    const genuine =
-      result.status === 'success' &&
-      result.reference === order.reference &&
-      result.amountKobo >= order.amountKobo &&
-      result.currency === order.currency &&
-      !(mode === 'live' && result.domain === 'test')
-    if (genuine) {
-      await markOrderPaid(
-        db,
-        order.reference,
-        result.paidAt ? new Date(result.paidAt) : new Date(),
-      )
-      return { status: 'paid' }
-    }
-    if (result.status === 'failed') {
-      await markOrderFailed(db, order.reference)
-      return { status: 'failed' }
-    }
-    return { status: 'pending' }
+    return { status: order.status as OrderConfirmation }
   })

@@ -29,7 +29,7 @@ export function CheckoutSummary({ items, totalLabel }: CheckoutSummaryProps) {
         ))}
       </ul>
       <DialogDescription className="mt-3 font-sans text-sm leading-relaxed font-medium text-ink/80">
-        Paystack takes it from here — card, bank transfer or USSD. Your note and
+        Bachs takes it from here — card, bank transfer or OPay. Your note and
         its extras are saved on this device and will be waiting when you get
         back.
       </DialogDescription>

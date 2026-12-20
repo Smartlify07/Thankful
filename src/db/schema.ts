@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import type { GiftDesign, PhotoUpload } from '../lib/contracts'
@@ -47,8 +48,8 @@ export const messages = pgTable(
 )
 
 /**
- * One ₦500 payment for one premium seal. `pending` until Paystack confirms
- * it, then `paid` until the note that used it is sealed (`consumed`).
+ * One payment for one premium seal. `pending` until a verified Bachs webhook
+ * confirms it, then `paid` until the note that used it is sealed (`consumed`).
  */
 export const orders = pgTable(
   'orders',
@@ -60,6 +61,8 @@ export const orders = pgTable(
     amountKobo: integer('amount_kobo').notNull(),
     currency: text('currency').notNull(),
     provider: text('provider').notNull(),
+    /** The provider's checkout id (chk_…), for matching webhooks. */
+    providerCheckoutId: text('provider_checkout_id'),
     email: text('email').notNull(),
     messageId: uuid('message_id').references(() => messages.id, {
       onDelete: 'set null',
@@ -71,6 +74,35 @@ export const orders = pgTable(
     consumedAt: timestamp('consumed_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => [index('orders_owner_key_hash_idx').on(table.ownerKeyHash)],
+)
+
+/**
+ * Every webhook delivery we accepted, by provider event id. A row with
+ * `processed_at` set is finished; one without it can be retried safely.
+ */
+export const paymentEvents = pgTable(
+  'payment_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    provider: text('provider').notNull(),
+    eventId: text('event_id').notNull(),
+    type: text('type').notNull(),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    processedAt: timestamp('processed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    note: text('note'),
+  },
+  (table) => [
+    uniqueIndex('payment_events_provider_event_id_idx').on(
+      table.provider,
+      table.eventId,
+    ),
+  ],
 )
 
 export const messageEvents = pgTable(
@@ -95,3 +127,5 @@ export type MessageEvent = typeof messageEvents.$inferSelect
 export type NewMessageEvent = typeof messageEvents.$inferInsert
 export type Order = typeof orders.$inferSelect
 export type NewOrder = typeof orders.$inferInsert
+export type PaymentEvent = typeof paymentEvents.$inferSelect
+export type NewPaymentEvent = typeof paymentEvents.$inferInsert

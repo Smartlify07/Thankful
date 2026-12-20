@@ -9,7 +9,7 @@ import {
   writeCheckoutEmail,
   writePendingCheckout,
 } from '@/lib/checkout-state'
-import { confirmOrder, startPremiumCheckout } from '@/server/functions/payments'
+import { orderStatus, startPremiumCheckout } from '@/server/functions/payments'
 
 export type PaidOrder = { reference: string; draftId: string }
 export type CheckoutBill = { design: GiftDesign; opensAt?: string }
@@ -18,8 +18,14 @@ export const NO_PAYMENT_NOTICE =
   'That payment didn’t go through. Your note is still here as a draft.'
 export const CONFIRM_ERROR_NOTICE =
   'Couldn’t confirm your payment. Check your connection and reload — your note is still here.'
+export const CONFIRM_WAITING_NOTICE =
+  'Payment is still being confirmed. Your note is safe; seal it again in a moment.'
 export const SEAL_READY_NOTICE =
   'Your payment is ready. Seal the note again to use it.'
+
+/** How long the desk waits for the webhook before letting the payer retry. */
+const CONFIRM_POLL_MS = 2500
+const CONFIRM_POLL_TRIES = 12
 
 type Phase = 'idle' | 'starting' | 'resuming'
 type PendingFor = { draftId: string; bill: CheckoutBill }
@@ -92,34 +98,56 @@ export function usePremiumCheckout(args: {
     if (!pendingFor) return
     const parsed = startCheckoutInputSchema.shape.email.safeParse(email.trim())
     if (!parsed.success) {
-      setError('Add an email so Paystack can send your receipt.')
+      setError('Add an email so Bachs can send your receipt.')
       return
     }
     void start(pendingFor.draftId, pendingFor.bill, parsed.data)
   }, [email, pendingFor, start])
 
-  // A payment started earlier (back from Paystack, or the app reopened) is
-  // confirmed once on mount; a paid seal is handed to the desk.
+  // A payment started earlier (back from Bachs, or the app reopened) is read
+  // from stored order state, polling briefly in case the webhook is late.
   useEffect(() => {
     const pending = readPendingCheckout(browserStorage())
     if (!pending) return
     let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
     setPhase('resuming')
-    confirmOrder({ data: { reference: pending.reference } })
-      .then((result) => {
+
+    const check = async (attempt: number) => {
+      try {
+        const result = await orderStatus({
+          data: { reference: pending.reference },
+        })
         if (cancelled) return
-        if (result.status === 'paid') onPaidRef.current(pending)
-        else if (result.status !== 'pending') setNotice(NO_PAYMENT_NOTICE)
-        if (result.status !== 'pending') clearPendingCheckout(browserStorage())
-      })
-      .catch(() => {
-        if (!cancelled) setNotice(CONFIRM_ERROR_NOTICE)
-      })
-      .finally(() => {
-        if (!cancelled) setPhase('idle')
-      })
+        if (result.status === 'paid' || result.status === 'consumed') {
+          onPaidRef.current(pending)
+          clearPendingCheckout(browserStorage())
+          setPhase('idle')
+          return
+        }
+        if (result.status === 'pending' && attempt < CONFIRM_POLL_TRIES) {
+          timer = setTimeout(() => void check(attempt + 1), CONFIRM_POLL_MS)
+          return
+        }
+        if (result.status === 'pending') {
+          setNotice(CONFIRM_WAITING_NOTICE)
+        } else {
+          setNotice(NO_PAYMENT_NOTICE)
+          clearPendingCheckout(browserStorage())
+        }
+        setPhase('idle')
+      } catch {
+        if (!cancelled) {
+          setNotice(CONFIRM_ERROR_NOTICE)
+          setPhase('idle')
+        }
+      }
+    }
+
+    void check(0)
     return () => {
       cancelled = true
+      if (timer) clearTimeout(timer)
     }
   }, [])
 

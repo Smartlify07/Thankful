@@ -105,7 +105,7 @@ export function useDesk() {
   ])
 
   // Seal & send: notes with paid extras ask for the total first, and the
-  // draft is saved to IndexedDB before the browser leaves for Paystack.
+  // draft is saved to IndexedDB before the browser leaves for Bachs.
   const handleSend = useCallback(async () => {
     const snapshot = draftRef.current
     if (!snapshot.recipientName.trim() || !snapshot.body.trim()) return

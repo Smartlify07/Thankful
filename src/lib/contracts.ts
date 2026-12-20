@@ -224,8 +224,8 @@ export const startCheckoutInputSchema = z.object({
   opensAt: z.iso.datetime().optional(),
 })
 
-/** Asks what happened to a payment that was started earlier. */
-export const confirmOrderInputSchema = z.object({
+/** Asks what the webhook has stored about a payment started earlier. */
+export const orderStatusInputSchema = z.object({
   reference: z.string().regex(ORDER_REFERENCE_PATTERN),
 })
 

@@ -8,11 +8,11 @@ Done when a visitor with no account can write a note on paper, seal and send it,
 
 ## Non-negotiables
 
-- **No forms.** Writing happens directly on the paper sheet. No labelled input boxes, no multi-step wizards. (One exception: the payment sheet takes an email because Paystack requires one.)
+- **No forms.** Writing happens directly on the paper sheet. No labelled input boxes, no multi-step wizards. (One exception: the payment sheet takes an email so a receipt has somewhere to go.)
 - **Two delivery formats, one gift runtime.** `/g/$token` and the downloaded `.html` render the identical scene from `src/gift-runtime/`.
 - **No account to send.** The shelf is owned by a device secret (32 random bytes in `localStorage`); the server stores only its hash.
 - **Only the sender pays.** Occasion boxes and time locks cost ₦500 per note (`PREMIUM_PRICE_NAIRA`), the wax & foil stamp set ₦200 (`PAID_STAMP_PRICE_NAIRA`), and up to 3 pictures ₦500 (`PHOTO_PRICE_NAIRA`). Paid extras add up to one total on one order; the recipient never sees a price. The server refuses a note with paid extras without a verified, unused order that covers the total for the same device key (`sealPremiumNote`).
-- **`PAYSTACK_MOCK=1` is for local runs and e2e only.** Never set it on a real deployment: every payment would count as paid.
+- **`BACHS_MOCK=1` is for local runs and e2e only.** Never set it on a real deployment: every payment would count as paid.
 - **Landing page is out of scope** until the app and gift experience are finished.
 - **Never push** to GitHub or deploy to production without explicit founder approval.
 
@@ -55,4 +55,4 @@ Port 3000/3001 are used by other local apps — always use 4310 for Thankful.
 
 ## Plan
 
-`../REBUILD-PLAN.md` holds the full batch plan, lanes and checkpoints. `docs/runbooks/paystack-go-live.md` is the go-live checklist for paid occasion boxes (env, deploy, real ₦500 smoke test, rollback).
+`../REBUILD-PLAN.md` holds the full batch plan, lanes and checkpoints. `docs/runbooks/bachs-go-live.md` is the go-live checklist for paid extras (env, webhook endpoint, deploy, sandbox then live smoke test, rollback).

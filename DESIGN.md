@@ -116,7 +116,7 @@ Four kits recolour the gift box through CSS variables on the scene root (`data-o
 - **Box tray:** five die-cut sticker tiles under the sheet (Classic · free, then the four kits at ₦500). Selected tile is butter. Mono price stamps are the one place mono type is allowed.
 - **Sheet preview:** the kit's washi tape colour plus three kit stickers around the sheet while it is picked.
 - **Seal button:** `Seal & send` becomes `Seal & send · ₦500`.
-- **Payment sheet:** the only place a sender types an email (Paystack requires one). Butter header, one input, `Continue to payment`.
+- **Payment sheet:** the only place a sender types an email (so a receipt has somewhere to go). Butter header, one input, `Continue to payment`.
 - **Time lock:** an `Opens right away` outline chip; opting in reveals a native date-time picker inside a paper tile. Shelf pill `Locked` (sky) until the box opens.
 
 ## Stamps & pictures (craft tray, paid extras)
@@ -126,10 +126,12 @@ Four kits recolour the gift box through CSS variables on the scene root (`data-o
 - **Pictures:** up to **3 photos per note, ₦500 per note**. Taped snapshot print — cream border, butter washi tape on one corner, 2px ink outline, hard shadow, tilted. Drag to move, two-finger pinch or corner handle resizes (proportions locked, 12–85% of paper width), top handle tilts; tray controls bring forward / send back (array order = layer order) and remove. Photos may sit anywhere, even over the writing.
 - **Reader's tap-to-lift:** in the gift runtime a photo is a button; tapping fades/shrinks it to a ghost (opacity .12) so the words underneath can be read, tapping again puts it back. Reduced motion switches instantly.
 - **Photo bytes:** shrunk on the device to a 1200px JPEG (quality stepped to fit ≤ 600k chars), stored in `messages.photos` (jsonb; excluded from shelf list queries). Both `/g/$token` and the downloaded `.html` embed them as `data:image/jpeg;base64,…` (CSP `img-src data:` already permits it) — an offline file with three photos grows to a couple of MB. Drafts keep photo bytes locally (`photoData` in IndexedDB).
-- **One price for the note:** `quoteNote` adds ₦500 box/time lock + ₦200 paid stamps + ₦500 photos. The seal button shows the total (e.g. `Seal & send · ₦1,200`), the checkout sheet itemises each extra, and one Paystack order covers the whole total and is consumed atomically on seal.
+- **One price for the note:** `quoteNote` adds ₦500 box/time lock + ₦200 paid stamps + ₦500 photos. The seal button shows the total (e.g. `Seal & send · ₦1,200`), the checkout sheet itemises each extra, and one Bachs order covers the whole total and is consumed atomically on seal.
 - Pricing constants live in `src/lib/occasions.ts`: `PREMIUM_PRICE_NAIRA` 500, `PAID_STAMP_PRICE_NAIRA` 200, `PHOTO_PRICE_NAIRA` 500.
 
 ## Decision log (append-only)
+
+- **2026-12-20 · Bachs replaces Paystack** — Payments move to Bachs hosted checkout (`pricing` with a decimal NGN amount, so no product catalog is needed) plus a signed webhook at `/api/bachs/webhook`. The webhook is the only thing that marks an order paid: it stores the event id first, retrieves the checkout, matches amount and currency to the order, then marks the order paid and the event finished in one statement. The return page only reads stored order state, so opening a success URL can never seal a note. `BACHS_MOCK=1` (local/e2e only) stands in until sandbox keys exist; the Paystack client, its mock and its go-live runbook are removed.
 
 - **2026-12-20 · Three.js gift box** — The recipient box is now a real WebGL scene (`src/gift-runtime/box3d.ts` + `box3d-build.ts`, three.js bundled inline) instead of CSS faces: a toon-shaded butter cube with an ink silhouette, ribbon cross, a separate lid with a bow that springs off during the 620ms hop, pointer tilt, and a soft contact shadow that pulls in as the box rises. Colours still come from the existing CSS variables, so all four occasion kits recolour the 3D box unchanged. The DOM cube remains the no-WebGL fallback, the `#gift-box` button keeps its accessible label, and reduced motion renders a static box. The offline file stays fully self-contained (no network); the document budget rises from 250 KB to 900 KB (`GIFT_MAX_BYTES`, measured ~720 KB with fonts).
 

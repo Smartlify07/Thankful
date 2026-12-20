@@ -8,7 +8,7 @@ export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /**
  * Synchronous snapshot of the sheet being written, so a reload (for example
- * returning from Paystack) paints the note on the first frame instead of a
+ * returning from Bachs) paints the note on the first frame instead of a
  * blank sheet while IndexedDB opens. IndexedDB stays the source of truth.
  */
 export function readActiveDraft(storage: DraftStorage | null): Draft | null {

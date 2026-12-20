@@ -46,7 +46,7 @@ describe('orderRejection', () => {
 })
 
 describe('newOrderReference', () => {
-  it('makes an unguessable reference in the Paystack-safe format', () => {
+  it('makes an unguessable reference in the provider-safe format', () => {
     for (let i = 0; i < 20; i += 1) {
       expect(newOrderReference()).toMatch(/^tk-[0-9a-f]{32}$/)
     }

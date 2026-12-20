@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@bachs/sdk':
+        specifier: ^2.0.0
+        version: 2.0.0
       '@fontsource-variable/bricolage-grotesque':
         specifier: ^5.3.2
         version: 5.3.2
@@ -684,6 +687,10 @@ packages:
   '@babel/types@7.29.20':
     resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
     engines: {node: '>=6.9.0'}
+
+  '@bachs/sdk@2.0.0':
+    resolution: {integrity: sha512-YW14q8rfF2nxhGygUP10t6hqDvQJy7u3DDo5qIIxu9sZYQm1/doFaSq+UHjXqaRvT7JAhnj7tolTIMkmT34vGw==}
+    engines: {node: '>=22'}
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
@@ -6335,6 +6342,8 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
+
+  '@bachs/sdk@2.0.0': {}
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 

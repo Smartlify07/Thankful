@@ -8,7 +8,7 @@ export type Db = ReturnType<typeof getDb>
 
 export type OrderStatus = 'pending' | 'paid' | 'consumed' | 'failed'
 
-/** `tk-` + 32 hex chars: unguessable and valid for Paystack. */
+/** `tk-` + 32 hex chars: unguessable and a valid provider reference. */
 export function newOrderReference(): string {
   return `tk-${randomBytes(16).toString('hex')}`
 }
@@ -41,6 +41,31 @@ export async function findOrderByReference(
     .where(eq(orders.reference, reference))
     .limit(1)
   return rows.at(0) ?? null
+}
+
+/** A webhook can name the checkout instead of our reference. */
+export async function findOrderByCheckoutId(
+  db: Db,
+  checkoutId: string,
+): Promise<Order | null> {
+  const rows = await db
+    .select()
+    .from(orders)
+    .where(eq(orders.providerCheckoutId, checkoutId))
+    .limit(1)
+  return rows.at(0) ?? null
+}
+
+/** Remember the checkout id so a webhook can always find its order. */
+export async function attachCheckout(
+  db: Db,
+  reference: string,
+  checkoutId: string,
+): Promise<void> {
+  await db
+    .update(orders)
+    .set({ providerCheckoutId: checkoutId })
+    .where(eq(orders.reference, reference))
 }
 
 /** The oldest paid, unconsumed order on this device that covers `minKobo`. */
