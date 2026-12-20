@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { GiftMissing } from '@/components/gift/gift-missing'
 import { renderGiftHtml } from '@/gift-runtime'
+import { useMakeYourOwn } from '@/hooks/use-make-your-own'
 import { useMarkGiftOpened } from '@/hooks/use-mark-gift-opened'
 import { isGiftTokenFormat } from '@/lib/gift-token'
 import { isLockedUntil } from '@/lib/lock-time'
@@ -46,18 +47,22 @@ function GiftRoute() {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const locked = isLockedUntil(gift?.opensAt ?? null)
   useMarkGiftOpened(gift?.token ?? null, { locked, iframeRef })
+  useMakeYourOwn(iframeRef)
   const html = useMemo(
     () =>
       gift
-        ? renderGiftHtml({
-            recipientName: gift.recipientName,
-            senderName: gift.senderName,
-            body: gift.body,
-            design: gift.design,
-            photos: gift.photoData,
-            createdAt: gift.createdAt,
-            opensAt: gift.opensAt ?? undefined,
-          })
+        ? renderGiftHtml(
+            {
+              recipientName: gift.recipientName,
+              senderName: gift.senderName,
+              body: gift.body,
+              design: gift.design,
+              photos: gift.photoData,
+              createdAt: gift.createdAt,
+              opensAt: gift.opensAt ?? undefined,
+            },
+            { makeYourOwn: true },
+          )
         : '',
     [gift],
   )

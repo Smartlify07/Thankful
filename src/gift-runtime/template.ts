@@ -11,6 +11,11 @@ import { giftOccasionKit } from './occasions'
 import { isLuxeStamp, renderStampSvg } from './stamps'
 import { renderStickerSvg } from './stickers'
 
+export type GiftRenderOptions = {
+  /** The online /g page adds a way to send one back; offline files do not. */
+  makeYourOwn?: boolean
+}
+
 /** Escapes a value for use in HTML text and double-quoted attributes. */
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -188,6 +193,7 @@ function renderStageHtml(
 export function renderSheetHtml(
   payload: GiftPayload,
   design: ResolvedGiftDesign,
+  options: GiftRenderOptions = {},
 ): string {
   const name = escapeHtml(payload.recipientName)
   const sender = payload.senderName.trim()
@@ -201,6 +207,13 @@ export function renderSheetHtml(
   const decorHtml = [stampsHtml, photosHtml].filter(Boolean).join('\n        ')
   const decor = decorHtml
     ? `\n        <div class="paper-decor">\n        ${decorHtml}\n        </div>`
+    : ''
+  const own = options.makeYourOwn
+    ? '\n    <button class="sheet-own" id="gift-own" type="button">' +
+      '<span class="sheet-own-mark" aria-hidden="true">P.S.</span>' +
+      '<span>Send your own thank-you</span>' +
+      '<span class="sheet-own-arrow" aria-hidden="true">→</span>' +
+      '</button>'
     : ''
 
   return (
@@ -217,7 +230,9 @@ export function renderSheetHtml(
     `        </footer>${decor}\n` +
     '      </article>\n' +
     '    </div>\n' +
-    '    <button class="close-btn" id="gift-close" type="button">Close</button>\n' +
+    '    <button class="close-btn" id="gift-close" type="button">Close</button>' +
+    own +
+    '\n' +
     '  </div>\n' +
     '</section>'
   )
@@ -227,11 +242,12 @@ export function renderSheetHtml(
 export function renderSceneHtml(
   payload: GiftPayload,
   design: ResolvedGiftDesign,
+  options: GiftRenderOptions = {},
 ): string {
   return (
     renderStageHtml(payload, design) +
     '\n' +
-    renderSheetHtml(payload, design) +
+    renderSheetHtml(payload, design, options) +
     '\n' +
     '<div class="confetti" id="gift-confetti" aria-hidden="true"></div>'
   )

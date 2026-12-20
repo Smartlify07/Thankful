@@ -325,6 +325,15 @@ function boot(): void {
   boxEl.addEventListener('click', openGift)
   closeEl.addEventListener('click', closeGift)
 
+  // The online gift's postscript asks the app around the iframe to open the
+  // desk; a standalone offline file renders no such button.
+  const ownBtn = document.getElementById('gift-own')
+  if (ownBtn instanceof HTMLButtonElement) {
+    ownBtn.addEventListener('click', () =>
+      notifyParent('thankful:make-your-own'),
+    )
+  }
+
   // Tapping a photo lifts it aside so words underneath can be read; tap again
   // to put it back exactly where the sender placed it.
   const photoButtons =

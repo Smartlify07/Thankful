@@ -866,6 +866,56 @@ button {
   outline-offset: 4px;
 }
 
+/* Postscript in the online gift: a permanent way to send one back. */
+.sheet-own {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 2px dashed var(--ink);
+  border-radius: 7px;
+  background: var(--butter);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: rotate(-1.2deg);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.sheet-own-mark {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+.sheet-own-arrow {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.sheet-own:hover {
+  transform: rotate(-1.2deg) translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.sheet-own:active {
+  transform: rotate(-1.2deg) translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.sheet-own:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: 4px;
+}
+
 /* ------------------------------------------------------ stamps & photos */
 
 /* Stamps + photos share the composer's paper-decor rules (paper.css). */
@@ -1007,6 +1057,15 @@ button {
   .sheet-photo[data-lifted='true'] {
     transition: opacity 0.16s linear !important;
     transform: translate(-50%, -50%) rotate(var(--r, 0deg)) !important;
+  }
+
+  .sheet-own {
+    transition: none !important;
+  }
+
+  .sheet-own:hover,
+  .sheet-own:active {
+    transform: rotate(-1.2deg) !important;
   }
 
   .to-name-text {

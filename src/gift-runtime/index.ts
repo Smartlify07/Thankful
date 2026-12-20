@@ -1,6 +1,7 @@
 import { GIFT_CSS, GIFT_FONTS_CSS, GIFT_JS } from './generated/runtime-bundle'
 import { normalizeGiftPayload, resolveDesign } from './design'
 import { escapeHtml, renderSceneHtml, serializePayload } from './template'
+import type { GiftRenderOptions } from './template'
 import type { GiftPayload } from './types'
 
 /**
@@ -23,7 +24,10 @@ export const GIFT_MAX_BYTES = 900_000
  * a download handler. The identical string is used for the offline `.html`
  * gift file and for the in-app `/g/$token` iframe (`srcdoc`).
  */
-export function renderGiftHtml(input: GiftPayload): string {
+export function renderGiftHtml(
+  input: GiftPayload,
+  options: GiftRenderOptions = {},
+): string {
   const payload = normalizeGiftPayload(input)
   const design = resolveDesign(payload.design)
   const occasionAttr = design.occasion
@@ -44,7 +48,7 @@ export function renderGiftHtml(input: GiftPayload): string {
     '</head>',
     '<body>',
     `<div class="gift" id="gift" data-state="closed"${occasionAttr}>`,
-    renderSceneHtml(payload, design),
+    renderSceneHtml(payload, design, options),
     `<script type="application/json" id="gift-payload">${serializePayload(payload)}</script>`,
     `<script>${GIFT_JS}</script>`,
     '</body>',
@@ -67,6 +71,7 @@ export {
   renderStickersHtml,
   serializePayload,
 } from './template'
+export type { GiftRenderOptions } from './template'
 export {
   DEFAULT_SHEET,
   DEFAULT_STICKERS,

@@ -335,3 +335,16 @@ describe('gift runtime — occasion kits', () => {
     )
   })
 })
+
+describe('gift runtime — online postscript', () => {
+  const base = { recipientName: 'Ada', senderName: 'Obi', body: 'Thank you' }
+
+  it('adds the send-your-own postscript only when asked', () => {
+    expect(renderGiftHtml(base)).not.toContain('id="gift-own"')
+
+    const online = renderGiftHtml(base, { makeYourOwn: true })
+    expect(online).toContain('class="sheet-own" id="gift-own"')
+    expect(online).toContain('Send your own thank-you')
+    expect(online).toContain('P.S.')
+  })
+})
