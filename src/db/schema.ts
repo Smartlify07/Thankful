@@ -89,9 +89,104 @@ export const messageEvents = pgTable(
   (table) => [index('message_events_message_id_idx').on(table.messageId)],
 )
 
+/**
+ * An email identity. Created lazily on the first magic link request; the
+ * email is the account's only credential until a link is verified.
+ */
+export const accounts = pgTable('accounts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .defaultNow(),
+})
+
+/** One signed-in browser. Only the hash of the cookie token is stored. */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', {
+      withTimezone: true,
+      mode: 'date',
+    })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' })
+      .notNull(),
+  },
+  (table) => [index('sessions_account_id_idx').on(table.accountId)],
+)
+
+/**
+ * One emailed sign-in link. Single use and short lived, stored hashed. The
+ * requesting tab polls with `pendingHash`; `ownerKeyHash` is the device whose
+ * notes are adopted into the account when the link is verified.
+ */
+export const magicLinks = pgTable(
+  'magic_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    pendingHash: text('pending_hash').notNull(),
+    ownerKeyHash: text('owner_key_hash'),
+    requestIpHash: text('request_ip_hash'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' })
+      .notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true, mode: 'date' }),
+    confirmedAt: timestamp('confirmed_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [
+    index('magic_links_pending_hash_idx').on(table.pendingHash),
+    index('magic_links_account_created_idx').on(
+      table.accountId,
+      table.createdAt,
+    ),
+  ],
+)
+
+/**
+ * A device owner key that belongs to an account. One device key belongs to at
+ * most one account; signing in with a different account moves it.
+ */
+export const accountDevices = pgTable(
+  'account_devices',
+  {
+    ownerKeyHash: text('owner_key_hash').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index('account_devices_account_id_idx').on(table.accountId)],
+)
+
 export type Message = typeof messages.$inferSelect
 export type NewMessage = typeof messages.$inferInsert
 export type MessageEvent = typeof messageEvents.$inferSelect
 export type NewMessageEvent = typeof messageEvents.$inferInsert
 export type Order = typeof orders.$inferSelect
 export type NewOrder = typeof orders.$inferInsert
+export type Account = typeof accounts.$inferSelect
+export type Session = typeof sessions.$inferSelect
+export type MagicLink = typeof magicLinks.$inferSelect
+export type AccountDevice = typeof accountDevices.$inferSelect

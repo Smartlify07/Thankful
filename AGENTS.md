@@ -29,7 +29,7 @@ Done when a visitor with no account can write a note on paper, seal and send it,
 
 | Task | Command |
 |---|---|
-| Dev server (port **4310**, strict) | `pnpm dev` |
+| Dev server (port **4310**, strict) | `doppler run -- pnpm dev` |
 | Build | `pnpm build` |
 | Typecheck | `pnpm typecheck` |
 | Lint | `pnpm lint` |
@@ -48,6 +48,7 @@ Port 3000/3001 are used by other local apps — always use 4310 for Thankful.
 - Use semantic tokens (`bg-background`, `text-foreground`, `border-border`, …) — no raw color literals in TSX once `DESIGN.md` tokens exist.
 - shadcn primitives live in `src/components/ui/` (added via `pnpm dlx shadcn@latest add <name>`, not hand-edited). After adding, verify imports use `@/lib/utils` (the CLI has written `from "cn"` before — fix it if so).
 - Secrets live in `.env` (gitignored) and Vercel env vars. Only `VITE_`-prefixed values reach the browser; never prefix `DATABASE_URL`.
+- **Env comes from Doppler for local runs.** Run commands as `doppler run -- <command>` (project `thankful`, config `dev`, linked in `.doppler.yaml`). Never print secret values. Vercel holds the deployed env; sync it from Doppler's `prd` config, e.g. `doppler secrets get <NAME> --plain --project thankful --config prd | vercel env add <NAME> production`.
 - Server-only code lives under `src/server/`; schema in `src/db/schema.ts`; migrations in `drizzle/` (commit them).
 - Gift runtime (`src/gift-runtime/`) is bundled into one self-contained document (vanilla TS/CSS/SVG plus three.js for the 3D gift box): no external URLs, no network requests, all user text escaped, strict CSP in exported files. The offline HTML budget is **900 KB** (`GIFT_MAX_BYTES`, measured ~720 KB with fonts) because the 3D renderer ships inline.
 - Respect `prefers-reduced-motion` on every animation (box, crumple, reveals).

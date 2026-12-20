@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { messageEvents, messages } from '@/db/schema'
 import type { Message } from '@/db/schema'
@@ -119,9 +119,10 @@ export async function markMessageOpened(
   }
 }
 
-export async function listMessagesByOwnerHash(
+/** Shelf rows for every owner hash this request may see (device + account). */
+export async function listMessagesByOwnerHashes(
   db: Db,
-  ownerKeyHash: string,
+  ownerKeyHashes: string[],
 ): Promise<ShelfMessageRow[]> {
   return db
     .select({
@@ -139,7 +140,10 @@ export async function listMessagesByOwnerHash(
     })
     .from(messages)
     .where(
-      and(eq(messages.ownerKeyHash, ownerKeyHash), isNull(messages.deletedAt)),
+      and(
+        inArray(messages.ownerKeyHash, ownerKeyHashes),
+        isNull(messages.deletedAt),
+      ),
     )
     .orderBy(desc(messages.createdAt), desc(messages.id))
 }
@@ -147,7 +151,7 @@ export async function listMessagesByOwnerHash(
 export async function softDeleteMessage(
   db: Db,
   id: string,
-  ownerKeyHash: string,
+  ownerKeyHashes: string[],
 ): Promise<boolean> {
   const rows = await db
     .update(messages)
@@ -155,7 +159,7 @@ export async function softDeleteMessage(
     .where(
       and(
         eq(messages.id, id),
-        eq(messages.ownerKeyHash, ownerKeyHash),
+        inArray(messages.ownerKeyHash, ownerKeyHashes),
         isNull(messages.deletedAt),
       ),
     )

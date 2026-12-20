@@ -1,16 +1,19 @@
 import { DeskStage } from '@/components/studio/desk-stage'
 import { useDesk } from '@/hooks/use-desk'
+import { useSignIn } from '@/hooks/use-sign-in'
 import { CheckoutSheet } from './checkout-sheet'
 import { ComposerPanel } from './composer-panel'
 import { DeskHeader } from './desk-header'
 import { ShareDialog } from './share-dialog'
 import { SheetOptions } from './sheet-options'
 import { ShelfPanel } from './shelf-panel'
+import { SignInSheet } from './sign-in-sheet'
 import { UndoBar } from './undo-bar'
 
 /** The Thankful desk: paper composer on the left, shelf on the right. */
 export function DeskPage() {
   const desk = useDesk()
+  const signIn = useSignIn()
 
   return (
     <>
@@ -50,6 +53,8 @@ export function DeskPage() {
             entries={desk.shelfEntries}
             ready={desk.shelfReady}
             error={desk.shelfError}
+            account={signIn.session}
+            onSignIn={signIn.openSheet}
             onOpenDraft={desk.openDraft}
             onTossDraft={desk.tossDraft}
             onShareNote={desk.shareMessage}
@@ -69,6 +74,7 @@ export function DeskPage() {
           error={desk.checkoutError}
         />
       ) : null}
+      <SignInSheet signIn={signIn} />
       <ShareDialog note={desk.shareNote} onClose={desk.closeShare} />
       <UndoBar
         pending={desk.pending}

@@ -34,6 +34,13 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 240_000,
     // The e2e run pays with the simulated Paystack; no Paystack key is needed.
-    env: { ...process.env, PAYSTACK_MOCK: '1' },
+    // Mail is mocked too: magic links land in .mail-outbox and the tests read them.
+    env: {
+      ...process.env,
+      PAYSTACK_MOCK: '1',
+      MAIL_MOCK: '1',
+      // Repeated e2e runs share one IP and one database for an hour.
+      MAGIC_LINK_IP_RATE_MAX: '1000',
+    },
   },
 })

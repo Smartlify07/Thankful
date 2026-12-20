@@ -10,6 +10,7 @@ import type { GiftView, ShelfMessage } from '@/lib/contracts'
 import { generateGiftToken } from '@/lib/gift-token'
 import { formatNaira, quoteNote } from '@/lib/occasions'
 import { hashOwnerKey } from '@/lib/owner-key'
+import { ownerHashesForRequest } from '@/server/auth/session'
 import { getDb } from '@/server/db'
 import { toGiftView, toShelfMessage } from '@/server/mappers/messages'
 import { sealPremiumNote } from '@/server/premium-seal'
@@ -23,7 +24,7 @@ import {
   countMessagesCreatedSince,
   findPublicMessageByToken,
   insertMessage,
-  listMessagesByOwnerHash,
+  listMessagesByOwnerHashes,
   markMessageOpened,
   softDeleteMessage,
 } from '@/server/repositories/messages'
@@ -112,7 +113,8 @@ export const listMyMessages = createServerFn({ method: 'GET' })
   .validator(listMyMessagesInputSchema)
   .handler(async ({ data }): Promise<ShelfMessage[]> => {
     const ownerKeyHash = await hashOwnerKey(data.ownerKey)
-    const rows = await listMessagesByOwnerHash(getDb(), ownerKeyHash)
+    const hashes = await ownerHashesForRequest(ownerKeyHash)
+    const rows = await listMessagesByOwnerHashes(getDb(), hashes)
     return rows.map(toShelfMessage)
   })
 
@@ -120,6 +122,7 @@ export const deleteMyMessage = createServerFn({ method: 'POST' })
   .validator(deleteMyMessageInputSchema)
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
     const ownerKeyHash = await hashOwnerKey(data.ownerKey)
-    const ok = await softDeleteMessage(getDb(), data.id, ownerKeyHash)
+    const hashes = await ownerHashesForRequest(ownerKeyHash)
+    const ok = await softDeleteMessage(getDb(), data.id, hashes)
     return { ok }
   })

@@ -1,13 +1,16 @@
-import { Sticker } from '@/components/studio/sticker'
 import type { ShelfEntry } from '@/hooks/use-desk'
-import type { ShelfMessage } from '@/lib/contracts'
+import type { ShelfMessage, SessionView } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
+import { ShelfAccountLine } from './shelf-account-line'
+import { ShelfEmpty } from './shelf-empty'
 import { ShelfEntryCard } from './shelf-entry-card'
 
 export type ShelfPanelProps = {
   entries: ShelfEntry[]
   ready: boolean
   error: boolean
+  account: SessionView | null
+  onSignIn: () => void
   onOpenDraft: (draft: Draft) => void
   onTossDraft: (draft: Draft) => void
   onShareNote: (message: ShelfMessage) => void
@@ -19,6 +22,8 @@ export function ShelfPanel({
   entries,
   ready,
   error,
+  account,
+  onSignIn,
   onOpenDraft,
   onTossDraft,
   onShareNote,
@@ -50,15 +55,7 @@ export function ShelfPanel({
             Fetching your shelf…
           </p>
         ) : entries.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-[12px] border-2 border-dashed border-ink/35 px-4 py-7 text-center">
-            <Sticker name="heart" color="coral" size={40} rotation={-6} />
-            <p className="font-display text-lg font-extrabold tracking-[-0.02em]">
-              Nothing here yet.
-            </p>
-            <p className="max-w-[24ch] font-sans text-sm font-medium leading-relaxed text-muted-foreground">
-              Write on the paper — drafts land here on their own.
-            </p>
-          </div>
+          <ShelfEmpty signedIn={Boolean(account)} onSignIn={onSignIn} />
         ) : (
           <ul className="grid gap-3">
             {entries.map((entry) => (
@@ -81,6 +78,8 @@ export function ShelfPanel({
           </p>
         ) : null}
       </div>
+
+      <ShelfAccountLine account={account} onSignIn={onSignIn} />
     </aside>
   )
 }

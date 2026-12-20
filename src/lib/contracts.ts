@@ -216,6 +216,32 @@ export const deleteMyMessageInputSchema = z.object({
   id: z.uuid(),
 })
 
+/**
+ * Asks for a sign-in link. `pendingSecret` is the requesting tab's polling
+ * secret and `ownerKey` is the device whose notes should follow the account.
+ */
+export const magicLinkRequestInputSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email().max(MAX_CHECKOUT_EMAIL)),
+  pendingSecret: ownerKeySchema,
+  ownerKey: ownerKeySchema,
+})
+
+/** Consumes the emailed link. `ownerKey` is the device opening it, if any. */
+export const magicLinkVerifyInputSchema = z.object({
+  token: z.string().min(20).max(200),
+  ownerKey: ownerKeySchema.optional(),
+})
+
+/** The requesting tab checks whether its link was opened elsewhere. */
+export const magicLinkPollInputSchema = z.object({
+  pendingSecret: ownerKeySchema,
+  ownerKey: ownerKeySchema.optional(),
+})
+
 /** Starts a payment for whatever paid extras the note carries. */
 export const startCheckoutInputSchema = z.object({
   ownerKey: ownerKeySchema,
@@ -243,6 +269,8 @@ export type CreateMessageData = z.output<typeof createMessageInputSchema>
 export type MarkGiftOpenedInput = z.input<typeof markGiftOpenedInputSchema>
 export type GiftView = z.infer<typeof giftViewSchema>
 export type ShelfMessage = z.infer<typeof shelfMessageSchema>
+/** What the client knows about the signed-in account, if any. */
+export type SessionView = { email: string }
 
 const FIELD_LABELS: Record<string, string> = {
   ownerKey: 'Device key',
@@ -257,9 +285,10 @@ const FIELD_LABELS: Record<string, string> = {
   orderReference: 'Payment',
   email: 'Email',
   reference: 'Payment',
-  token: 'Gift link',
+  token: 'Link',
   id: 'Note',
   meta: 'Open details',
+  pendingSecret: 'Sign-in request',
 }
 
 /** Turn the first zod issue into copy that names the field and next action. */

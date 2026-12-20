@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DesignRouteImport } from './routes/design'
+import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
 import { Route as GTokenRouteImport } from './routes/g/$token'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const DesignRoute = DesignRouteImport.update({
   path: '/design',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthVerifyRoute = AuthVerifyRouteImport.update({
+  id: '/auth/verify',
+  path: '/auth/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GTokenRoute = GTokenRouteImport.update({
   id: '/g/$token',
   path: '/g/$token',
@@ -32,30 +38,34 @@ const GTokenRoute = GTokenRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
+  '/auth/verify': typeof AuthVerifyRoute
   '/g/$token': typeof GTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
+  '/auth/verify': typeof AuthVerifyRoute
   '/g/$token': typeof GTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
+  '/auth/verify': typeof AuthVerifyRoute
   '/g/$token': typeof GTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/design' | '/g/$token'
+  fullPaths: '/' | '/design' | '/auth/verify' | '/g/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/design' | '/g/$token'
-  id: '__root__' | '/' | '/design' | '/g/$token'
+  to: '/' | '/design' | '/auth/verify' | '/g/$token'
+  id: '__root__' | '/' | '/design' | '/auth/verify' | '/g/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DesignRoute: typeof DesignRoute
+  AuthVerifyRoute: typeof AuthVerifyRoute
   GTokenRoute: typeof GTokenRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/verify': {
+      id: '/auth/verify'
+      path: '/auth/verify'
+      fullPath: '/auth/verify'
+      preLoaderRoute: typeof AuthVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/g/$token': {
       id: '/g/$token'
       path: '/g/$token'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DesignRoute: DesignRoute,
+  AuthVerifyRoute: AuthVerifyRoute,
   GTokenRoute: GTokenRoute,
 }
 export const routeTree = rootRouteImport

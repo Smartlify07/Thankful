@@ -29,6 +29,13 @@
       "when": 1797611702303,
       "tag": "0003_round_killmonger",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797805381605,
+      "tag": "0004_slimy_nocturne",
+      "breakpoints": true
     }
   ]
 }

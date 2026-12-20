@@ -19,5 +19,6 @@ playwright-report
 blob-report
 coverage
 *.tsbuildinfo
+.mail-outbox
 
 .vercel
