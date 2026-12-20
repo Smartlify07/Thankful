@@ -4,9 +4,10 @@ import type { StampId } from './stamps'
 /**
  * Shared types and constants for the Thankful gift runtime.
  *
- * Everything under `src/gift-runtime/` is dependency-free vanilla TS/CSS/SVG.
- * It is bundled by `scripts/build-gift-runtime.mjs` and inlined into a single
- * self-contained HTML document by `renderGiftHtml(payload)`.
+ * Everything under `src/gift-runtime/` is bundled into one self-contained
+ * document (vanilla TS/CSS/SVG plus three.js for the 3D gift box): no external
+ * URLs, no network. It is bundled by `scripts/build-gift-runtime.mjs` and
+ * inlined into a single self-contained HTML document by `renderGiftHtml()`.
  */
 
 export const STICKER_IDS = [

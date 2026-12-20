@@ -131,10 +131,13 @@ export function renderStickersHtml(stickers: ReadonlyArray<StickerId>): string {
 }
 
 function renderBoxHtml(design: ResolvedGiftDesign): string {
+  // The kit badge is a sticker on the box: outside the 3D faces so it stays
+  // visible over the Three.js canvas too.
   const badge = design.occasion
     ? `<span class="face-badge">${renderStickerSvg(giftOccasionKit(design.occasion).badge)}</span>`
     : ''
   return (
+    badge +
     '<span class="box-ground" aria-hidden="true"></span>' +
     '<span class="box-tilt" aria-hidden="true">' +
     '<span class="box">' +
@@ -142,7 +145,7 @@ function renderBoxHtml(design: ResolvedGiftDesign): string {
     '<span class="face face-left"></span>' +
     '<span class="face face-right"></span>' +
     '<span class="face face-bottom"><span class="ribbon-v"></span></span>' +
-    `<span class="face face-front">${badge}<span class="ribbon-v"></span></span>` +
+    '<span class="face face-front"><span class="ribbon-v"></span></span>' +
     '<span class="face face-inside"></span>' +
     '<span class="lid">' +
     '<span class="face face-top">' +
@@ -168,7 +171,7 @@ function renderStageHtml(
     '<div class="stage" id="gift-stage">\n' +
     `  <div class="to-name" aria-hidden="true"><span class="to-name-text">To ${name}</span></div>\n` +
     `  <div class="stickers" aria-hidden="true">\n        ${renderStickersHtml(design.stickers)}\n  </div>\n` +
-    `  <button class="box-btn" id="gift-box" type="button" aria-label="Open your gift for ${name}">${renderBoxHtml(design)}</button>\n` +
+    `  <button class="box-btn" id="gift-box" type="button" aria-label="Open your gift for ${name}">${renderBoxHtml(design)}<span class="box3d" id="gift-box-3d" aria-hidden="true"></span></button>\n` +
     '  <p class="hint" aria-hidden="true">Tap the box</p>\n' +
     '  <p class="lock" id="gift-lock" aria-hidden="true">' +
     '<svg class="lock-svg" viewBox="0 0 24 24">' +

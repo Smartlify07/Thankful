@@ -21,7 +21,7 @@ const entry = resolve(root, 'src/gift-runtime/scene.ts')
 const outFile = resolve(root, 'src/gift-runtime/generated/runtime-bundle.ts')
 
 /** Uncompressed HTML budget (bytes) and room reserved for the HTML shell. */
-const MAX_TOTAL_BYTES = 250_000
+const MAX_TOTAL_BYTES = 900_000
 const HTML_SHELL_RESERVE = 14_000
 
 const FONT_CANDIDATES = [

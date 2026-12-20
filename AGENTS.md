@@ -49,7 +49,7 @@ Port 3000/3001 are used by other local apps — always use 4310 for Thankful.
 - shadcn primitives live in `src/components/ui/` (added via `pnpm dlx shadcn@latest add <name>`, not hand-edited). After adding, verify imports use `@/lib/utils` (the CLI has written `from "cn"` before — fix it if so).
 - Secrets live in `.env` (gitignored) and Vercel env vars. Only `VITE_`-prefixed values reach the browser; never prefix `DATABASE_URL`.
 - Server-only code lives under `src/server/`; schema in `src/db/schema.ts`; migrations in `drizzle/` (commit them).
-- Gift runtime (`src/gift-runtime/`) must stay dependency-free vanilla TS/CSS/SVG: no external URLs, no network requests, all user text escaped, strict CSP in exported files.
+- Gift runtime (`src/gift-runtime/`) is bundled into one self-contained document (vanilla TS/CSS/SVG plus three.js for the 3D gift box): no external URLs, no network requests, all user text escaped, strict CSP in exported files. The offline HTML budget is **900 KB** (`GIFT_MAX_BYTES`, measured ~720 KB with fonts) because the 3D renderer ships inline.
 - Respect `prefers-reduced-motion` on every animation (box, crumple, reveals).
 - `DESIGN.md` is the source of truth for visual direction; it is written at Checkpoint 1 before any UI code.
 

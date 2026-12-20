@@ -1,5 +1,6 @@
 import './paper.css'
 import './scene.css'
+import { initGiftBox3d } from './box3d'
 import { formatLockEta, formatLockWhen, isLockedAt } from './lock'
 import { PREMIUM_CONFETTI_COUNT } from './occasions'
 
@@ -9,7 +10,7 @@ import { PREMIUM_CONFETTI_COUNT } from './occasions'
  * The scene markup is server-rendered by renderGiftHtml(); this script only
  * wires the open/close choreography: pointer tilt, box hop, lid spring,
  * one-shot confetti pop, sheet reveal + focus, and the reduced-motion branch.
- * No network access, no dependencies.
+ * No network access; everything (including three.js) is bundled inline.
  */
 
 const OPEN_DELAY_MS = 620
@@ -87,6 +88,18 @@ function boot(): void {
       : null
   const reducedMotion = (): boolean =>
     motionQuery !== null && motionQuery.matches
+
+  // Three.js box inside the button; null when WebGL is unavailable, in which
+  // case the CSS box stays visible as the fallback.
+  const box3dMount = document.getElementById('gift-box-3d')
+  const box3d =
+    box3dMount instanceof HTMLElement
+      ? initGiftBox3d({
+          mount: box3dMount,
+          giftRoot,
+          reducedMotion,
+        })
+      : null
 
   // Occasion boxes burst more confetti than the classic box.
   const occasion = giftRoot.dataset.occasion
@@ -245,6 +258,7 @@ function boot(): void {
   function openGift(): void {
     if (locked) {
       // Not yet: a small shake says "wait" without opening anything.
+      box3d?.nudge()
       if (!reducedMotion()) {
         giftRoot.classList.add('is-nudging')
         later(() => giftRoot.classList.remove('is-nudging'), 460)
@@ -255,6 +269,7 @@ function boot(): void {
     clearTimers()
     resetTilt()
     giftRoot.classList.remove('is-closing')
+    box3d?.hop()
 
     if (reducedMotion()) {
       state = 'open'
@@ -297,6 +312,7 @@ function boot(): void {
     // spring backwards while the box fades back in.
     giftRoot.classList.add('is-closing')
     giftRoot.classList.remove('is-open', 'is-opening')
+    box3d?.reset()
     confettiEl.replaceChildren()
 
     if (reduced) {
@@ -345,8 +361,12 @@ function boot(): void {
     )
     giftRoot.style.setProperty('--tilt-y', (nx * 8).toFixed(1))
     giftRoot.style.setProperty('--tilt-x', (-ny * 6).toFixed(1))
+    box3d?.setTilt(nx, ny)
   })
-  stageEl.addEventListener('pointerleave', resetTilt)
+  stageEl.addEventListener('pointerleave', () => {
+    resetTilt()
+    box3d?.resetTilt()
+  })
 }
 
 if (document.readyState === 'loading') {

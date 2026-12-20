@@ -97,18 +97,20 @@ describe('gift runtime — self-contained output', () => {
     expect(html).not.toMatch(/\bfetch\s*\(/)
     expect(html).not.toMatch(/XMLHttpRequest/)
     expect(html).not.toMatch(/new\s+WebSocket/)
-    // The runtime emits inline SVG without xmlns, so not even the SVG
-    // namespace URL should appear anywhere in the document.
+    // The only URLs allowed are XML namespace identifiers: the SVG namespace
+    // (inline SVG without xmlns) and the XHTML namespace three.js passes to
+    // document.createElementNS. Namespaces are never fetched.
     expect(
-      html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''),
+      html
+        .replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')
+        .replace(/"http:\/\/www\.w3\.org\/1999\/xhtml"/g, ''),
     ).not.toMatch(/https?:\/\//i)
   })
 
-  it('stays within the 250 KB uncompressed budget', () => {
+  it('stays within the 900 KB uncompressed budget', () => {
     const bytes = new TextEncoder().encode(html).length
-    expect(GIFT_MAX_BYTES).toBe(250_000)
-    expect(bytes).toBeLessThanOrEqual(250 * 1024)
-    expect(bytes).toBeLessThanOrEqual(250_000)
+    expect(GIFT_MAX_BYTES).toBe(900_000)
+    expect(bytes).toBeLessThanOrEqual(900_000)
   })
 })
 

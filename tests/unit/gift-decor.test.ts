@@ -170,7 +170,7 @@ describe('renderGiftHtml with stamps and photos', () => {
     expect(parsed.photos).toEqual([{ id: id(9), dataUrl: photoUrl }])
   })
 
-  it('keeps the plain shell under the 250 KB budget', () => {
+  it('keeps the plain shell under the gift budget', () => {
     const html = renderGiftHtml({ ...base, design: { stamps: [], photos: [] } })
     expect(html.length).toBeLessThanOrEqual(GIFT_MAX_BYTES)
   })
@@ -235,7 +235,11 @@ describe('stamp and photo sanitization', () => {
       },
       photos: [{ id: 'p1', dataUrl: hostileUrl }],
     })
-    expect(hostile).not.toContain('onerror')
+    // The bundled three.js runtime legitimately mentions `onError` in its
+    // loader code, so scan the rendered markup (before the scripts) instead.
+    const markup = hostile.slice(0, hostile.indexOf('<script'))
+    expect(markup).not.toContain('onerror')
+    expect(hostile).not.toContain('alert(1)')
     expect(hostile).not.toContain('class="sheet-photo')
     expect(hostile).not.toContain('class="sheet-stamp')
   })

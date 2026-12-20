@@ -11,10 +11,11 @@ export const GIFT_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
 
 /**
- * Uncompressed HTML budget for a generated gift file without photos (250 KB).
- * Photos travel inline as data URLs on top of this shell (up to three).
+ * Uncompressed HTML budget for a generated gift file without photos (900 KB).
+ * The Three.js box is the bulk of it; photos travel inline as data URLs on
+ * top of this shell (up to three).
  */
-export const GIFT_MAX_BYTES = 250_000
+export const GIFT_MAX_BYTES = 900_000
 
 /**
  * Renders a complete, self-contained gift document (`<!doctype html>` string).

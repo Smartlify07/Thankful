@@ -53,7 +53,13 @@ test('critter postage: paid tray stamp reaches a recipient and the offline gift'
   expect(html.match(/class="sheet-stamp paper-stamp"/g)).toHaveLength(1)
   expect(html).toContain('data-luxe="true"')
   expect(html).toContain('5¢')
-  expect(html).not.toMatch(/https?:\/\//i)
+  // XML namespace identifiers (inline SVG, three.js createElementNS) are the
+  // only allowed URLs: they are names, never fetched.
+  expect(
+    html
+      .replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')
+      .replace(/"http:\/\/www\.w3\.org\/1999\/xhtml"/g, ''),
+  ).not.toMatch(/https?:\/\//i)
   await dialog.getByRole('button', { name: 'Done' }).click()
 
   const recipientContext = await browser.newContext()
