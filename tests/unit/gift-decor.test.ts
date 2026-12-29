@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   GIFT_MAX_BYTES,
-  MAX_FREE_STAMPS as RUNTIME_FREE,
   MAX_STAMPS as RUNTIME_MAX,
   STAMP_IDS as RUNTIME_STAMP_IDS,
   renderGiftHtml,
@@ -17,7 +16,6 @@ import {
 import {
   INK_STAMP_IDS as LIB_INK,
   LUXE_STAMP_IDS as LIB_LUXE,
-  MAX_FREE_STAMPS as LIB_FREE,
   MAX_STAMPS as LIB_MAX,
   STAMP_IDS as LIB_STAMP_IDS,
 } from '@/lib/stamps'
@@ -68,7 +66,6 @@ describe('stamp & photo constants stay in sync', () => {
   it('matches the app lib and the dependency-free runtime tables', () => {
     expect([...RUNTIME_STAMP_IDS]).toEqual([...LIB_STAMP_IDS])
     expect(LIB_STAMP_IDS).toEqual([...LIB_INK, ...LIB_LUXE])
-    expect(RUNTIME_FREE).toBe(LIB_FREE)
     expect(RUNTIME_MAX).toBe(LIB_MAX)
     expect(RUNTIME_PHOTOS).toBe(MAX_PHOTOS)
     expect(RUNTIME_PHOTO_MAX).toBe(MAX_PHOTO_DATA_URL)
@@ -132,7 +129,7 @@ describe('renderGiftHtml with stamps and photos', () => {
     expect(html.match(/class="sheet-stamp paper-stamp"/g)).toHaveLength(3)
     expect(html).toContain('left:40%;top:50%;--r:-6deg')
     expect(html).toContain('left:25%;top:75%;--r:-6deg')
-    // Only the paid wax seal is flagged as luxe (ink marks blend into paper).
+    // Only wax & foil keepsakes are flagged as luxe (ink marks blend into paper).
     expect(html.match(/data-luxe="true"/g)?.length).toBe(2)
     expect(html).toContain('18 DEC')
     expect(html).toContain('2026')
@@ -177,7 +174,7 @@ describe('renderGiftHtml with stamps and photos', () => {
 })
 
 describe('stamp and photo sanitization', () => {
-  it('caps free ink stamps at three, clamps coordinates and drops junk', () => {
+  it('clamps coordinates, drops junk and duplicates, and caps stamps at 24', () => {
     const raw = {
       stamps: [
         { id: 'a', stamp: 'heart', x: -5, y: 9, r: 200 },
@@ -191,8 +188,17 @@ describe('stamp and photo sanitization', () => {
       ],
     }
     const resolved = resolveDesign(raw)
-    expect(resolved.stamps.map((s) => s.id)).toEqual(['a', 'b', 'c', 'e'])
+    expect(resolved.stamps.map((s) => s.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
     expect(resolved.stamps[0]).toMatchObject({ x: 0, y: 1, r: 45 })
+
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      id: `s${i}`,
+      stamp: 'heart',
+      x: 0.5,
+      y: 0.5,
+      r: 0,
+    }))
+    expect(resolveDesign({ stamps: many }).stamps).toHaveLength(24)
   })
 
   it('drops photo placements whose bytes are missing, invalid or orphaned', () => {

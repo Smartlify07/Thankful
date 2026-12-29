@@ -7,9 +7,9 @@ export const ACTIVE_DRAFT_KEY = 'thankful:active-draft:v1'
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /**
- * Synchronous snapshot of the sheet being written, so a reload (for example
- * returning from Paystack) paints the note on the first frame instead of a
- * blank sheet while IndexedDB opens. IndexedDB stays the source of truth.
+ * Synchronous snapshot of the sheet being written, so a reload paints the
+ * note on the first frame instead of a blank sheet while IndexedDB opens.
+ * IndexedDB stays the source of truth.
  */
 export function readActiveDraft(storage: DraftStorage | null): Draft | null {
   const raw = storage?.getItem(ACTIVE_DRAFT_KEY)

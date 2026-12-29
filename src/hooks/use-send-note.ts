@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { GiftDesign, PhotoUpload } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
 import { cloneDraft } from '@/lib/draft-schema'
-import { quoteNote } from '@/lib/occasions'
 import { giftPhotosForDraft } from '@/lib/studio/decor'
 import { createMessage } from '@/server/functions/messages'
 
@@ -36,8 +35,8 @@ export function designForSend(design: GiftDesign): GiftDesign {
   return next
 }
 
-/** The draft as the server expects it: text, design, photo bytes and payment. */
-export function toSendInput(draft: Draft, orderReference?: string) {
+/** The draft as the server expects it: text, design and photo bytes. */
+export function toSendInput(draft: Draft) {
   return {
     recipientName: draft.recipientName,
     senderName: draft.senderName,
@@ -45,7 +44,6 @@ export function toSendInput(draft: Draft, orderReference?: string) {
     design: designForSend(draft.design),
     photos: giftPhotosForDraft(draft),
     ...(draft.opensAt ? { opensAt: draft.opensAt } : {}),
-    ...(orderReference ? { orderReference } : {}),
   }
 }
 
@@ -54,7 +52,6 @@ function friendlySendError(error: unknown): string {
   if (/too many notes/i.test(message)) {
     return 'That is 30 notes this hour — take a breather, then try again.'
   }
-  if (/payment|₦/i.test(message)) return message
   return 'Couldn’t seal that sheet. Check your connection and try again.'
 }
 
@@ -65,7 +62,7 @@ type Args = {
   onRemoveDraft: (id: string) => Promise<void>
 }
 
-/** Sealing: free notes go straight to the server; paid notes arrive with an order. */
+/** Sealing: the draft goes to the server and becomes a share link. */
 export function useSendNote({
   ownerKey,
   draft,
@@ -78,17 +75,16 @@ export function useSendNote({
   draftRef.current = draft
 
   const mutation = useMutation({
-    mutationFn: async (input: { snapshot: Draft; orderReference?: string }) => {
+    mutationFn: async (snapshot: Draft) => {
       if (!ownerKey) throw new Error('This device is not ready yet.')
       return createMessage({
         data: {
           ownerKey,
-          ...toSendInput(input.snapshot, input.orderReference),
+          ...toSendInput(snapshot),
         },
       })
     },
-    onSuccess: async (created, input) => {
-      const snapshot = input.snapshot
+    onSuccess: async (created, snapshot) => {
       await onRemoveDraft(snapshot.id).catch(() => undefined)
       setShareNote({
         recipientName: snapshot.recipientName.trim(),
@@ -108,34 +104,15 @@ export function useSendNote({
     },
   })
 
-  const seal = useCallback(
-    (orderReference?: string): boolean => {
-      const snapshot = draftRef.current
-      if (!snapshot.recipientName.trim() || !snapshot.body.trim()) return false
-      mutation.mutate({ snapshot: cloneDraft(snapshot), orderReference })
-      return true
-    },
-    [mutation],
-  )
-
-  const send = useCallback(() => {
+  const seal = useCallback((): boolean => {
     const snapshot = draftRef.current
-    if (!snapshot.recipientName.trim() || !snapshot.body.trim()) return
-    if (quoteNote(snapshot).totalKobo > 0) return
-    seal()
-  }, [seal])
-
-  /** Seals the draft a payment was started for. False when that draft is gone. */
-  const sealWithOrder = useCallback(
-    (orderReference: string, draftId: string): boolean =>
-      draftRef.current.id === draftId && seal(orderReference),
-    [seal],
-  )
+    if (!snapshot.recipientName.trim() || !snapshot.body.trim()) return false
+    mutation.mutate(cloneDraft(snapshot))
+    return true
+  }, [mutation])
 
   return {
-    send,
     seal,
-    sealWithOrder,
     shareNote,
     setShareNote,
     closeShare: () => setShareNote(null),

@@ -6,7 +6,12 @@ import type { StickerId } from './types'
  * cannot import from the app.
  */
 
-export const GIFT_OCCASION_IDS = ['birthday', 'wedding', 'graduation', 'newbaby'] as const
+export const GIFT_OCCASION_IDS = [
+  'birthday',
+  'wedding',
+  'graduation',
+  'newbaby',
+] as const
 
 export type GiftOccasionId = (typeof GIFT_OCCASION_IDS)[number]
 
@@ -19,8 +24,8 @@ export interface GiftOccasionKit {
   confetti: ReadonlyArray<string>
 }
 
-/** Confetti pieces for a premium open. The classic box bursts 18. */
-export const PREMIUM_CONFETTI_COUNT = 34
+/** Confetti pieces for an occasion box open. The classic box bursts 18. */
+export const OCCASION_CONFETTI_COUNT = 34
 
 const KITS: Record<GiftOccasionId, GiftOccasionKit> = {
   birthday: {

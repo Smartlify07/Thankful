@@ -15,6 +15,7 @@ export type InsertMessageValues = {
   design: GiftDesign
   photos?: PhotoUpload[]
   ownerKeyHash: string
+  opensAt?: Date | null
 }
 
 /** Shelf rows never carry photo bytes, so the list stays light. */
@@ -48,7 +49,12 @@ export async function insertMessage(
   const [inserted] = await db.batch([
     db
       .insert(messages)
-      .values({ id, ...values, photos: values.photos ?? [] })
+      .values({
+        id,
+        ...values,
+        photos: values.photos ?? [],
+        opensAt: values.opensAt ?? null,
+      })
       .returning(),
     db.insert(messageEvents).values({ messageId: id, type: 'created' }),
   ])

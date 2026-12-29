@@ -1,4 +1,4 @@
-import type { StorageLike } from './checkout-state'
+import type { StorageLike } from './storage'
 import { generateOwnerKey, isOwnerKeyFormat } from './owner-key'
 
 export const PENDING_SIGN_IN_KEY = 'thankful:pending-sign-in:v1'

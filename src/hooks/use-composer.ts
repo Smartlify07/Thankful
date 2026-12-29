@@ -13,7 +13,7 @@ import {
   readActiveDraft,
   writeActiveDraft,
 } from '@/lib/active-draft'
-import { browserStorage } from '@/lib/checkout-state'
+import { browserStorage } from '@/lib/storage'
 import type { OccasionId } from '@/lib/occasions'
 import type { UseDraftsResult } from './use-drafts'
 
@@ -41,8 +41,8 @@ export function useComposer(drafts: UseDraftsResult) {
   const hadContentRef = useRef(false)
   const { ready, drafts: savedDrafts, saveDraft } = drafts
 
-  // Before first paint: put the cached sheet back so a reload (payment return,
-  // refresh) never flashes an empty paper while IndexedDB opens.
+  // Before first paint: put the cached sheet back so a reload never flashes
+  // an empty paper while IndexedDB opens.
   useIsomorphicLayoutEffect(() => {
     const cached = readActiveDraft(browserStorage())
     if (cached && draftHasContent(cached)) {

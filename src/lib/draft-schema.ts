@@ -17,7 +17,7 @@ import type {
   StickerId,
 } from './contracts'
 import { MAX_PHOTO_DATA_URL, MAX_PHOTOS, isPhotoDataUrl } from './photos'
-import { MAX_FREE_STAMPS, MAX_STAMPS, isInkStamp } from './stamps'
+import { MAX_STAMPS } from './stamps'
 import { occasionSchema } from './occasions'
 
 export const DRAFT_LIMITS = {
@@ -26,7 +26,6 @@ export const DRAFT_LIMITS = {
   stickers: 24,
   stickerId: 32,
   stamps: MAX_STAMPS,
-  freeStamps: MAX_FREE_STAMPS,
   photos: MAX_PHOTOS,
 } as const
 
@@ -106,15 +105,10 @@ function normalizeStamps(input: unknown): StampPlacement[] {
   if (!Array.isArray(input)) return []
   const stamps: StampPlacement[] = []
   const seen = new Set<string>()
-  let inkCount = 0
   for (const item of input) {
     if (stamps.length >= MAX_STAMPS) break
     const parsed = stampPlacementSchema.safeParse(item)
     if (!parsed.success || seen.has(parsed.data.id)) continue
-    if (isInkStamp(parsed.data.stamp)) {
-      if (inkCount >= MAX_FREE_STAMPS) continue
-      inkCount += 1
-    }
     seen.add(parsed.data.id)
     stamps.push(parsed.data)
   }

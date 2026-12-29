@@ -7,7 +7,6 @@ export type OccasionTrayItemProps = {
   label: string
   icon: StickerName
   color: StickerColor
-  price: string
   disabled?: boolean
   onPick: () => void
 }
@@ -21,7 +20,6 @@ export function OccasionTrayItem({
   label,
   icon,
   color,
-  price,
   disabled = false,
   onPick,
 }: OccasionTrayItemProps) {
@@ -29,15 +27,19 @@ export function OccasionTrayItem({
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={`${label} box, ${price}`}
+      aria-label={`${label} box`}
       disabled={disabled}
       onClick={onPick}
       className={cn(TILE, selected && 'bg-butter')}
     >
-      <Sticker name={icon} color={color} size={40} rotation={selected ? 0 : -8} />
-      <span className="font-sans text-sm font-semibold leading-none">{label}</span>
-      <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-        {price}
+      <Sticker
+        name={icon}
+        color={color}
+        size={40}
+        rotation={selected ? 0 : -8}
+      />
+      <span className="font-sans text-sm font-semibold leading-none">
+        {label}
       </span>
     </button>
   )

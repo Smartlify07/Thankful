@@ -15,9 +15,8 @@ export type ComposerPanelProps = {
   canToss: boolean
   isSending: boolean
   sendError: string | null
-  priceLabel?: string | null
   onSend: () => void
   onTossed: () => void
-  /** Box choice and payment status, rendered under the sheet. */
+  /** Box choice and status, rendered under the sheet. */
   options?: ReactNode
 }

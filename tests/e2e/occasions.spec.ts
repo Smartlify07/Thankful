@@ -30,31 +30,22 @@ async function writeOccasionNote(page: Page, kit: string): Promise<string> {
     .getByLabel('Your note')
     .fill('Thank you for standing by me all year.')
   await page.getByRole('button', { name: new RegExp(`^${kit} box`) }).click()
-  await expect(page.getByText(new RegExp(`${kit} box · ₦500`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`${kit} box\\.`))).toBeVisible()
   return name
 }
 
-test('an occasion box is paid for before it seals, and opens as a birthday box', async ({
+test('an occasion box seals for free and opens as a birthday box', async ({
   page,
   browser,
 }) => {
   const errors = trackErrors(page)
   const name = await writeOccasionNote(page, 'Birthday')
 
-  const seal = page.getByRole('button', { name: 'Seal & send · ₦500' })
+  const seal = page.getByRole('button', { name: 'Seal & send' })
   await expect(seal).toBeEnabled()
   await seal.click()
 
-  // One email field, only because Paystack requires one.
-  const sheet = page.getByRole('dialog', { name: 'Pay ₦500 to seal this note' })
-  await expect(sheet.getByText('Birthday box')).toBeVisible()
-  await sheet
-    .getByLabel('Email for your receipt')
-    .fill(`tunde-${stamp()}@example.com`)
-  await sheet.getByRole('button', { name: 'Continue to payment' }).click()
-
-  // The simulated Paystack returns the payer straight to the desk, which
-  // confirms the payment and seals the note by itself.
+  // No checkout step: the note seals straight into the share dialog.
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
   await expect(dialog).toBeVisible({ timeout: 20_000 })
   await expect(
@@ -88,42 +79,6 @@ test('an occasion box is paid for before it seals, and opens as a birthday box',
   expect(errors).toEqual([])
 })
 
-test('a payment started in a tab that closed is picked up when the desk reopens', async ({
-  page,
-  context,
-}) => {
-  const name = await writeOccasionNote(page, 'Wedding')
-  await page.getByRole('button', { name: 'Seal & send · ₦500' }).click()
-  const sheet = page.getByRole('dialog')
-  await sheet.getByLabel('Email for your receipt').fill('ngozi@example.com')
-
-  // The payer lands on Paystack's page and never comes back in this tab.
-  await page.route(/\/\?trxref=/, (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'text/html',
-      body: '<!doctype html><title>Paystack</title>Paystack checkout',
-    }),
-  )
-  await sheet.getByRole('button', { name: 'Continue to payment' }).click()
-  await page.waitForURL(/trxref=/)
-  await page.close()
-
-  const reopened = await context.newPage()
-  const errors = trackErrors(reopened)
-  await reopened.goto('/')
-  const dialog = reopened.getByRole('dialog', { name: `Sealed for ${name}` })
-  await expect(dialog).toBeVisible({ timeout: 20_000 })
-  await dialog.getByRole('button', { name: 'Done' }).click()
-  await reopened.reload()
-  const card = reopened.locator('article', { hasText: `To ${name}` }).first()
-  await expect(card.getByText('Wedding box')).toBeVisible({ timeout: 10_000 })
-  await card.getByRole('button', { name: 'Toss' }).click()
-  await reopened.getByRole('button', { name: 'Dismiss and delete now' }).click()
-  await reopened.waitForTimeout(800)
-  expect(errors).toEqual([])
-})
-
 test('a locked occasion box stays shut until its time', async ({
   page,
   browser,
@@ -138,12 +93,7 @@ test('a locked occasion box stays shut until its time', async ({
   await page.getByRole('button', { name: 'Set' }).click()
   await expect(page.getByRole('button', { name: /^Opens .+·/ })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Seal & send · ₦500' }).click()
-  const sheet = page.getByRole('dialog')
-  await sheet
-    .getByLabel('Email for your receipt')
-    .fill(`graduate-${stamp()}@example.com`)
-  await sheet.getByRole('button', { name: 'Continue to payment' }).click()
+  await page.getByRole('button', { name: 'Seal & send' }).click()
 
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
   await expect(dialog).toBeVisible({ timeout: 20_000 })

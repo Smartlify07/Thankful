@@ -36,6 +36,13 @@
       "when": 1797805381605,
       "tag": "0004_slimy_nocturne",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798581749213,
+      "tag": "0005_slim_warpath",
+      "breakpoints": true
     }
   ]
 }

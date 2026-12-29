@@ -77,7 +77,7 @@ Fonts are self-hosted through `@fontsource` (PWA/offline safe) — never a CDN i
 - "To ___," renders as editable inline line at top in Bricolage 800 cobalt; body in Space Grotesk 500 ink; signature line in Caveat coral.
 - Type directly into the sheet — tapping anywhere on paper focuses the caret at the end.
 - Soft character budget ~2,000; autosaves as draft to IndexedDB.
-- **Insert rail:** a sticky paper tag at the top of the sheet (Stamp, Photo, and the note's paid total when there is one) so decor is reachable while writing. Its popovers use the same 2px ink border and hard shadow; free ink stamps come first, wax & foil below with one "₦200 at seal" label.
+- **Insert rail:** a sticky paper tag at the top of the sheet (Stamp, Photo) so decor is reachable while writing. Its popovers use the same 2px ink border and hard shadow; ink stamps come first, wax & foil below.
 
 ## The gift box (recipient moment)
 
@@ -103,7 +103,7 @@ Fonts are self-hosted through `@fontsource` (PWA/offline safe) — never a CDN i
 
 Plain, warm, specific. Sentence case for UI. Allowed exclamations only on celebration moments ("Sealed!"). No emoji labels in chrome (stickers are SVG art, not emoji). Error copy names the next action ("Couldn't seal that — check your connection and try again.").
 
-## Occasion boxes (premium, ₦500)
+## Occasion boxes (free)
 
 Four kits recolour the gift box through CSS variables on the scene root (`data-occasion`). Ink outlines, hard shadows and the 3D box are unchanged.
 
@@ -114,29 +114,30 @@ Four kits recolour the gift box through CSS variables on the scene root (`data-o
 | Graduation | mint  | ink    | cap   | green                     |
 | New baby   | sky   | coral  | pram  | light sky (ink hint text) |
 
-- **Box tray:** five die-cut sticker tiles under the sheet (Classic · free, then the four kits at ₦500). Selected tile is butter. Mono price stamps are the one place mono type is allowed.
+- **Box tray:** five die-cut sticker tiles under the sheet (Classic, then the four kits). Selected tile is butter. Every box is free.
 - **Sheet preview:** the kit's washi tape colour plus three kit stickers around the sheet while it is picked.
-- **Seal button:** `Seal & send` becomes `Seal & send · ₦500`.
-- **Payment sheet:** the only place a sender types an email (Paystack requires one). Butter header, one input, `Continue to payment`.
+- **Seal button:** always `Seal & send` — no price, no checkout step.
 - **Time lock:** an `Opens right away` outline chip; opting in reveals a native date-time picker inside a paper tile. Shelf pill `Locked` (sky) until the box opens.
 
-## Stamps & pictures (insert rail, paid extras)
+## Stamps & pictures (insert rail, free)
 
-- **Stamps are not stickers.** Free ink marks (smiley, heart, star, flower, scrawled "thank you", lightning bolt) look pressed into the paper in cobalt or coral ink — no backing disc, `mix-blend-multiply`, slight tilt. Up to **3 free ink stamps** per sheet. Paid stamps are keepsakes: coral heart wax seal, cobalt star wax seal, gold-foil "with love", a ring postmark dated with the send day, and an illustrated critter postage stamp (perforated cream edge, coral field, houndstooth base, cream-antlered moose with a sleeping cat). **₦200 per note** unlocks the wax & foil set; any number may be placed (24 stamps total cap).
+- **Stamps are not stickers.** Ink marks (smiley, heart, star, flower, scrawled "thank you", lightning bolt) look pressed into the paper in cobalt or coral ink — no backing disc, `mix-blend-multiply`, slight tilt. Keepsake stamps are coral heart wax seal, cobalt star wax seal, gold-foil "with love", a ring postmark dated with the send day, and an illustrated critter postage stamp (perforated cream edge, coral field, houndstooth base, cream-antlered moose with a sleeping cat). Any stamp may be placed, up to **24 stamps** per sheet.
 - **Placing:** open the sticky insert rail above the sheet, pick a stamp, and it lands on the next default spot (normalised `x`/`y` 0–1 of the sheet, stored in `design.stamps[]`). Drag a placed stamp to nudge it; tap it to remove it. The paper is never "armed" for placement, so tapping it always means typing. Composer and runtime draw the same inline SVG (`src/gift-runtime/stamps.ts`).
-- **Pictures:** up to **3 photos per note, ₦500 per note**. Taped snapshot print — cream border, butter washi tape on one corner, 2px ink outline, hard shadow, tilted. Drag to move, two-finger pinch or corner handle resizes (proportions locked, 12–85% of paper width), top handle tilts; the controls under the sheet bring forward / send back (array order = layer order) and remove. Photos may sit anywhere, even over the writing.
+- **Pictures:** up to **3 photos per note**, free. Taped snapshot print — cream border, butter washi tape on one corner, 2px ink outline, hard shadow, tilted. Drag to move, two-finger pinch or corner handle resizes (proportions locked, 12–85% of paper width), top handle tilts; the controls under the sheet bring forward / send back (array order = layer order) and remove. Photos may sit anywhere, even over the writing.
 - **Reader's tap-to-lift:** in the gift runtime a photo is a button; tapping fades/shrinks it to a ghost (opacity .12) so the words underneath can be read, tapping again puts it back. Reduced motion switches instantly.
 - **Photo bytes:** shrunk on the device to a 1200px JPEG (quality stepped to fit ≤ 600k chars), stored in `messages.photos` (jsonb; excluded from shelf list queries). Both `/g/$token` and the downloaded `.html` embed them as `data:image/jpeg;base64,…` (CSP `img-src data:` already permits it) — an offline file with three photos grows to a couple of MB. Drafts keep photo bytes locally (`photoData` in IndexedDB).
-- **One price for the note:** `quoteNote` adds ₦500 box/time lock + ₦200 paid stamps + ₦500 photos. The seal button shows the total (e.g. `Seal & send · ₦1,200`), the checkout sheet itemises each extra, and one Paystack order covers the whole total and is consumed atomically on seal.
-- Pricing constants live in `src/lib/occasions.ts`: `PREMIUM_PRICE_NAIRA` 500, `PAID_STAMP_PRICE_NAIRA` 200, `PHOTO_PRICE_NAIRA` 500.
 
 ## Decision log (append-only)
+
+- **2026-12-29 · Payments removed — everything free** — No checkout, no prices, no Bachs/Paystack, no orders: occasion boxes, time locks, wax & foil stamps and photos all seal for free in one step. Stamps share a single cap of 24 per sheet (the 3-ink-stamp cap is gone). `orders` is dropped in migration `0005`; the dormant `payment_events` table from the unfinished Bachs migration was removed before it ever shipped.
 
 - **2026-12-20 · Magic link sign-in** — Optional shelf upgrade, never a gate: writing, sealing and reading still need no account. An account owns a set of device keys (`account_devices`) instead of notes being rewritten, so signing in is a union merge and signing out keeps the notes this device made. The emailed link can be opened anywhere (Gmail's in-app browser signs in there); the tab that asked holds a pending secret and polls to finish too. Sessions are 30-day sliding httpOnly cookies, links are single-use and hashed with a 15-minute life, and paid notes attach by verified email. Mail is Resend from `notes@smartlify.xyz`; dev and e2e use a file outbox (`MAIL_MOCK=1`). Deleting the account removes the email and sessions but leaves notes on their devices.
 
 - **2026-12-20 · Online gift postscript** — The opened gift on `/g/$token` shows a permanent butter postage-style chip under the Close button: "P.S. Send your own thank-you →". It stays outside the paper so the sheet's proportions (and every stamp/photo fraction) are identical to the composer. The sandboxed iframe cannot navigate the app, so the runtime posts `thankful:make-your-own` and the gift page routes to the desk. The downloaded offline `.html` renders no chip (no dead link); `renderGiftHtml` takes a `makeYourOwn` option for that split.
 
 - **2026-12-20 · Insert rail replaces the craft tray** — Stamps and photos are picked from a sticky paper tag at the top of the sheet instead of a tray below it, and land on the sheet immediately at a cascading default spot (`defaultStampPoint`) rather than arm-then-tap. The wax & foil group keeps its single ₦200-at-seal label, the photo popover closes once the file is read, and the front/back/remove controls sit under the sheet only while a photo is selected. `/p`-style shortcuts are deferred to a later slice. Popover primitive added from the shadcn registry.
+
+- **2026-12-20 · Bachs replaces Paystack** — Payments move to Bachs hosted checkout (`pricing` with a decimal NGN amount, so no product catalog is needed) plus a signed webhook at `/api/webhook/bachs`. The webhook is the only thing that marks an order paid: it stores the event id first, retrieves the checkout, matches amount and currency to the order, then marks the order paid and the event finished in one statement. The return page only reads stored order state, so opening a success URL can never seal a note. `BACHS_MOCK=1` (local/e2e only) stands in until sandbox keys exist; the Paystack client, its mock and its go-live runbook are removed.
 
 - **2026-12-20 · Three.js gift box** — The recipient box is now a real WebGL scene (`src/gift-runtime/box3d.ts` + `box3d-build.ts`, three.js bundled inline) instead of CSS faces: a toon-shaded butter cube with an ink silhouette, ribbon cross, a separate lid with a bow that springs off during the 620ms hop, pointer tilt, and a soft contact shadow that pulls in as the box rises. Colours still come from the existing CSS variables, so all four occasion kits recolour the 3D box unchanged. The DOM cube remains the no-WebGL fallback, the `#gift-box` button keeps its accessible label, and reduced motion renders a static box. The offline file stays fully self-contained (no network); the document budget rises from 250 KB to 900 KB (`GIFT_MAX_BYTES`, measured ~720 KB with fonts).
 

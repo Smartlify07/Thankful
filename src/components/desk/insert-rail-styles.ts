@@ -15,9 +15,6 @@ export const RAIL_BADGE =
 export const RAIL_CAPTION =
   'mb-1.5 font-sans text-xs font-semibold text-muted-foreground'
 
-export const RAIL_PRICE =
-  'font-mono text-[10px] font-medium tracking-[0.14em] uppercase'
-
 export const RAIL_POPOVER =
   'w-[min(21rem,calc(100vw-2rem))] gap-0 rounded-[12px] border-2 border-ink bg-paper p-3 text-ink shadow-hard-sm ring-0'
 

@@ -6,7 +6,6 @@ import {
   photoPlacementSchema,
   photoUploadSchema,
   stampPlacementSchema,
-  startCheckoutInputSchema,
 } from '@/lib/contracts'
 import { MAX_PHOTO_DATA_URL, MAX_PHOTOS } from '@/lib/photos'
 import { generateOwnerKey } from '@/lib/owner-key'
@@ -77,11 +76,7 @@ describe('giftDesignSchema stamps & photos', () => {
     expect(parsed.photos?.[0]).toEqual(photo(1))
   })
 
-  it('allows three free ink stamps, lots of paid ones, but not a fourth ink stamp', () => {
-    const threeInk = giftDesignSchema.safeParse({
-      stamps: [stamp(1), stamp(2, 'star'), stamp(3, 'flower')],
-    })
-    expect(threeInk.success).toBe(true)
+  it('allows any stamp kind up to a total cap of 24', () => {
     const fourInk = giftDesignSchema.safeParse({
       stamps: [
         stamp(1),
@@ -90,11 +85,13 @@ describe('giftDesignSchema stamps & photos', () => {
         stamp(4, 'bolt'),
       ],
     })
-    expect(fourInk.success).toBe(false)
-    const paid = giftDesignSchema.safeParse({
-      stamps: Array.from({ length: 12 }, (_, i) => stamp(i + 20, 'wax-star')),
+    expect(fourInk.success).toBe(true)
+    const mixed = giftDesignSchema.safeParse({
+      stamps: Array.from({ length: 24 }, (_, i) =>
+        stamp(i + 1, i % 2 ? 'heart' : 'wax-star'),
+      ),
     })
-    expect(paid.success).toBe(true)
+    expect(mixed.success).toBe(true)
     const tooMany = giftDesignSchema.safeParse({
       stamps: Array.from({ length: 25 }, (_, i) => stamp(i + 1, 'foil-love')),
     })
@@ -210,24 +207,5 @@ describe('createMessageInputSchema with photos', () => {
         design: { stamps: [stamp(1), stamp(2, 'postmark')] },
       }).success,
     ).toBe(true)
-  })
-})
-
-describe('startCheckoutInputSchema', () => {
-  it('carries the design and optional lock time for server pricing', () => {
-    const parsed = startCheckoutInputSchema.safeParse({
-      ownerKey,
-      email: 'ada@example.com',
-      design: { stamps: [stamp(1, 'wax-heart')], photos: [photo(1)] },
-      opensAt: '2026-12-25T07:00:00.000Z',
-    })
-    expect(parsed.success).toBe(true)
-    expect(
-      startCheckoutInputSchema.safeParse({
-        ownerKey,
-        email: 'not-an-email',
-        design: {},
-      }).success,
-    ).toBe(false)
   })
 })

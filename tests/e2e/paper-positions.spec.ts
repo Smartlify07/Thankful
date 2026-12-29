@@ -108,14 +108,7 @@ test('the opened gift uses the same paper so stamps and photos keep their positi
 
   const composer = await readSheetMetrics(page.locator('[data-paper-face]'))
 
-  await page.getByRole('button', { name: 'Seal & send · ₦500' }).click()
-  const sheet = page.getByRole('dialog', {
-    name: 'Pay ₦500 to seal this note',
-  })
-  await sheet
-    .getByLabel('Email for your receipt')
-    .fill(`paper-${stamp()}@example.com`)
-  await sheet.getByRole('button', { name: 'Continue to payment' }).click()
+  await page.getByRole('button', { name: 'Seal & send' }).click()
 
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
   await expect(dialog).toBeVisible({ timeout: 20_000 })

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { browserStorage } from '@/lib/checkout-state'
+import { browserStorage } from '@/lib/storage'
 import {
   clearPendingSignIn,
   newPendingSecret,

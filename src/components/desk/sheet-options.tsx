@@ -8,11 +8,11 @@ export type SheetOptionsProps = {
   opensAt?: string
   onOpensAtChange: (opensAt: string | undefined) => void
   disabled?: boolean
-  /** Status line for payment progress (confirming, seal ready, not paid). */
+  /** Status line when the sheet cannot be sent yet (for example a bad lock time). */
   notice?: string | null
 }
 
-/** Everything under the sheet that is not the note itself: box and payment status. */
+/** Everything under the sheet that is not the note itself: box, lock and status. */
 export function SheetOptions({
   occasion,
   onOccasionChange,

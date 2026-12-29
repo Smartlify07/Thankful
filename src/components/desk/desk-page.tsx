@@ -1,7 +1,6 @@
 import { DeskStage } from '@/components/studio/desk-stage'
 import { useDesk } from '@/hooks/use-desk'
 import { useSignIn } from '@/hooks/use-sign-in'
-import { CheckoutSheet } from './checkout-sheet'
 import { ComposerPanel } from './composer-panel'
 import { DeskHeader } from './desk-header'
 import { ShareDialog } from './share-dialog'
@@ -35,7 +34,6 @@ export function DeskPage() {
             canToss={desk.canToss}
             isSending={desk.isSending}
             sendError={desk.sendError}
-            priceLabel={desk.priceLabel}
             onSend={desk.send}
             onTossed={desk.handleSheetTossed}
             options={
@@ -62,18 +60,6 @@ export function DeskPage() {
           />
         </div>
       </DeskStage>
-      {desk.checkoutOpen ? (
-        <CheckoutSheet
-          items={desk.checkoutItems}
-          totalLabel={desk.checkoutTotal}
-          email={desk.checkoutEmail}
-          onEmailChange={desk.setCheckoutEmail}
-          onPay={desk.pay}
-          onClose={desk.closeCheckout}
-          busy={desk.checkoutBusy}
-          error={desk.checkoutError}
-        />
-      ) : null}
       <SignInSheet signIn={signIn} />
       <ShareDialog note={desk.shareNote} onClose={desk.closeShare} />
       <UndoBar

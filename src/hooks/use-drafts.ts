@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { clearActiveDraft, readActiveDraft } from '@/lib/active-draft'
-import { browserStorage } from '@/lib/checkout-state'
+import { browserStorage } from '@/lib/storage'
 import type { Draft } from '@/lib/draft-schema'
 import {
   deleteDraft,

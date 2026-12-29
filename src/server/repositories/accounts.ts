@@ -4,19 +4,12 @@ import {
   desc,
   eq,
   gt,
-  inArray,
   isNotNull,
   isNull,
   lt,
   sql,
 } from 'drizzle-orm'
-import {
-  accountDevices,
-  accounts,
-  magicLinks,
-  orders,
-  sessions,
-} from '@/db/schema'
+import { accountDevices, accounts, magicLinks, sessions } from '@/db/schema'
 import type { Account, MagicLink } from '@/db/schema'
 import type { getDb } from '@/server/db'
 
@@ -260,24 +253,5 @@ export async function listAccountDeviceHashes(
     .select({ hash: accountDevices.ownerKeyHash })
     .from(accountDevices)
     .where(eq(accountDevices.accountId, accountId))
-  return rows.map((row) => row.hash)
-}
-
-/** Device keys behind paid orders placed with this email. */
-export async function listOrderDeviceHashesByEmail(
-  db: Db,
-  email: string,
-): Promise<string[]> {
-  const rows = await db
-    .selectDistinct({ hash: orders.ownerKeyHash })
-    .from(orders)
-    .where(
-      and(
-        // Emails are typed freely at checkout; the magic link proved the
-        // canonical lowercase form.
-        sql`lower(${orders.email}) = ${email}`,
-        inArray(orders.status, ['paid', 'consumed']),
-      ),
-    )
   return rows.map((row) => row.hash)
 }

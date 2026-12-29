@@ -7,13 +7,11 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import type { SheetDecor } from '@/hooks/use-sheet-decor'
-import { formatNaira, PHOTO_PRICE_NAIRA } from '@/lib/occasions'
 import { MAX_PHOTOS } from '@/lib/photos'
 import {
   RAIL_BADGE,
   RAIL_CAPTION,
   RAIL_POPOVER,
-  RAIL_PRICE,
   RAIL_TRIGGER,
 } from './insert-rail-styles'
 
@@ -22,7 +20,7 @@ type InsertPhotoMenuProps = {
   disabled?: boolean
 }
 
-/** Photo picker: one file input, the count and the one-off price. */
+/** Photo picker: one file input and the photo count. */
 export function InsertPhotoMenu({
   decor,
   disabled = false,
@@ -50,10 +48,7 @@ export function InsertPhotoMenu({
       </PopoverTrigger>
       <PopoverContent align="end" className={RAIL_POPOVER}>
         <p className={RAIL_CAPTION}>
-          Photos · {decor.photos.length}/{MAX_PHOTOS}{' '}
-          <span className={RAIL_PRICE}>
-            · {formatNaira(PHOTO_PRICE_NAIRA)} at seal
-          </span>
+          Photos · {decor.photos.length}/{MAX_PHOTOS}
         </p>
         <input
           ref={inputRef}

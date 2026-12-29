@@ -2,7 +2,7 @@ import './paper.css'
 import './scene.css'
 import { initGiftBox3d } from './box3d'
 import { formatLockEta, formatLockWhen, isLockedAt } from './lock'
-import { PREMIUM_CONFETTI_COUNT } from './occasions'
+import { OCCASION_CONFETTI_COUNT } from './occasions'
 
 /**
  * Thankful gift runtime — interaction controller.
@@ -103,7 +103,7 @@ function boot(): void {
 
   // Occasion boxes burst more confetti than the classic box.
   const occasion = giftRoot.dataset.occasion
-  const confettiCount = occasion ? PREMIUM_CONFETTI_COUNT : CONFETTI_COUNT
+  const confettiCount = occasion ? OCCASION_CONFETTI_COUNT : CONFETTI_COUNT
 
   const lockEtaEl = document.getElementById('gift-lock-eta')
   const lockWhenEl = document.getElementById('gift-lock-when')

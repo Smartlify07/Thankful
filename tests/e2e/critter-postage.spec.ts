@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 const tag = () => Math.random().toString(36).slice(2, 8)
 
-test('critter postage: paid tray stamp reaches a recipient and the offline gift', async ({
+test('critter postage: tray stamp reaches a recipient and the offline gift', async ({
   page,
   browser,
 }) => {
@@ -21,26 +21,15 @@ test('critter postage: paid tray stamp reaches a recipient and the offline gift'
     .fill('Thank you for the soup on the greyest Tuesday.')
 
   await page.getByRole('button', { name: 'Insert stamp' }).click()
-  await page
-    .getByRole('button', { name: 'Critter postage, paid stamp' })
-    .click()
+  await page.getByRole('button', { name: 'Critter postage stamp' }).click()
   await expect(
     page.getByRole('button', { name: /Critter postage stamp — drag/ }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
 
-  const seal = page.getByRole('button', { name: 'Seal & send · ₦200' })
+  const seal = page.getByRole('button', { name: 'Seal & send' })
   await expect(seal).toBeEnabled()
   await seal.click()
-
-  const pay = page.getByRole('dialog', { name: 'Pay ₦200 to seal this note' })
-  await expect(
-    pay.getByRole('list', { name: 'What you are paying for' }),
-  ).toContainText('Wax & foil stamps')
-  await pay
-    .getByLabel('Email for your receipt')
-    .fill(`critter-${tag()}@example.com`)
-  await pay.getByRole('button', { name: 'Continue to payment' }).click()
 
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
   await expect(dialog).toBeVisible({ timeout: 20_000 })

@@ -11,7 +11,6 @@ import {
   createPhotoPlacement,
   createStampPlacement,
   defaultStampPoint,
-  inkStampCount,
   movePhotoLayer,
   moveStampPlacement,
   prunePhotoData,
@@ -54,7 +53,6 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
   const stamps = draft.design.stamps ?? []
   const photos = draft.design.photos ?? []
   const photoData = draft.photoData ?? {}
-  const inkCount = inkStampCount(stamps)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -76,7 +74,7 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
   /** Drops a stamp on the next default spot; the paper stays paper. */
   const placeStamp = useCallback(
     (stamp: StampId) => {
-      if (!canPlaceStamp(stamps, stamp)) return
+      if (!canPlaceStamp(stamps)) return
       const point = defaultStampPoint(stamps.length)
       const placement = createStampPlacement(
         stamp,
@@ -183,11 +181,10 @@ export function useSheetDecor({ draft, updateDesign, updatePhotoData }: Args) {
     stamps,
     photos,
     photoData,
-    inkCount,
     selectedPhotoId,
     photoError,
     photoBusy,
-    canStamp: (stamp: StampId) => canPlaceStamp(stamps, stamp),
+    canStamp: () => canPlaceStamp(stamps),
     placeStamp,
     moveStamp,
     removeStamp,

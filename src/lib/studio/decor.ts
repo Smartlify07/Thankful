@@ -4,7 +4,7 @@ import type {
   StampPlacement,
 } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
-import { MAX_FREE_STAMPS, MAX_STAMPS, isInkStamp } from '@/lib/stamps'
+import { MAX_STAMPS } from '@/lib/stamps'
 import type { StampId } from '@/lib/stamps'
 import { MAX_PHOTOS } from '@/lib/photos'
 
@@ -40,18 +40,9 @@ export function defaultStampPoint(index: number): { x: number; y: number } {
   return { x: spot.x, y: spot.y }
 }
 
-export function inkStampCount(stamps: ReadonlyArray<StampPlacement>): number {
-  return stamps.filter((stamp) => isInkStamp(stamp.stamp)).length
-}
-
-/** Whether one more stamp of this kind fits under the note's rules. */
-export function canPlaceStamp(
-  stamps: ReadonlyArray<StampPlacement>,
-  stamp: StampId,
-): boolean {
-  if (stamps.length >= MAX_STAMPS) return false
-  if (isInkStamp(stamp)) return inkStampCount(stamps) < MAX_FREE_STAMPS
-  return true
+/** Whether one more stamp fits under the sheet's total cap. */
+export function canPlaceStamp(stamps: ReadonlyArray<StampPlacement>): boolean {
+  return stamps.length < MAX_STAMPS
 }
 
 export function createStampPlacement(

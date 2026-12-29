@@ -1,5 +1,5 @@
 import type { StickerColor } from '@/components/studio/stickers'
-import { formatNaira, OCCASIONS, PREMIUM_PRICE_NAIRA } from '@/lib/occasions'
+import { OCCASIONS } from '@/lib/occasions'
 import type { OccasionId } from '@/lib/occasions'
 import { OccasionTrayItem } from './occasion-tray-item'
 
@@ -16,22 +16,29 @@ const TRAY_COLORS: Record<OccasionId, StickerColor> = {
   newbaby: 'sky',
 }
 
-/** Sticker row that picks the box: Classic (free) or an occasion kit (₦500). */
-export function OccasionTray({ value, onChange, disabled = false }: OccasionTrayProps) {
+/** Sticker row that picks the box: Classic or an occasion kit. */
+export function OccasionTray({
+  value,
+  onChange,
+  disabled = false,
+}: OccasionTrayProps) {
   const kit = OCCASIONS.find((item) => item.id === value)
   const caption = kit
-    ? `${kit.label} box · ${formatNaira(PREMIUM_PRICE_NAIRA)}. ${kit.blurb}`
-    : 'Classic box · free. A butter-yellow box with stickers.'
+    ? `${kit.label} box. ${kit.blurb}`
+    : 'Classic box. A butter-yellow box with stickers.'
 
   return (
     <div>
-      <div role="group" aria-label="Box for this note" className="flex flex-wrap gap-3">
+      <div
+        role="group"
+        aria-label="Box for this note"
+        className="flex flex-wrap gap-3"
+      >
         <OccasionTrayItem
           selected={value === null}
           label="Classic"
           icon="gift"
           color="butter"
-          price="Free"
           disabled={disabled}
           onPick={() => onChange(null)}
         />
@@ -42,7 +49,6 @@ export function OccasionTray({ value, onChange, disabled = false }: OccasionTray
             label={item.label}
             icon={item.icon}
             color={TRAY_COLORS[item.id]}
-            price={formatNaira(PREMIUM_PRICE_NAIRA)}
             disabled={disabled}
             onPick={() => onChange(item.id)}
           />

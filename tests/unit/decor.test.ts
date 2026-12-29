@@ -7,7 +7,6 @@ import {
   createStampPlacement,
   defaultStampPoint,
   giftPhotosForDraft,
-  inkStampCount,
   movePhotoLayer,
   moveStampPlacement,
   normalizeRotation,
@@ -44,15 +43,18 @@ describe('stamp placement helpers', () => {
     }
   })
 
-  it('caps free ink stamps at three and allows paid stamps up to the total cap', () => {
-    const stamps = [stamp(1, 'heart'), stamp(2, 'star'), stamp(3, 'flower')]
-    expect(inkStampCount(stamps)).toBe(3)
-    expect(canPlaceStamp(stamps, 'smiley')).toBe(false)
-    expect(canPlaceStamp(stamps, 'wax-heart')).toBe(true)
-    expect(canPlaceStamp([], 'smiley')).toBe(true)
+  it('allows any stamp kind up to the total cap of 24', () => {
+    const ink = [stamp(1, 'heart'), stamp(2, 'star'), stamp(3, 'flower')]
+    expect(canPlaceStamp(ink)).toBe(true)
+    expect(canPlaceStamp([])).toBe(true)
 
     const full = Array.from({ length: 24 }, (_, i) => stamp(i + 10, 'wax-star'))
-    expect(canPlaceStamp(full, 'wax-heart')).toBe(false)
+    expect(canPlaceStamp(full)).toBe(false)
+    expect(canPlaceStamp(full.slice(0, 23))).toBe(true)
+    const mixed = Array.from({ length: 23 }, (_, i) =>
+      stamp(i + 1, i % 2 ? 'heart' : 'wax-star'),
+    )
+    expect(canPlaceStamp(mixed)).toBe(true)
   })
 
   it('cascades default stamp spots and wraps', () => {

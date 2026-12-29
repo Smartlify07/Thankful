@@ -24,19 +24,13 @@ export const LUXE_STAMP_IDS = [
 export const STAMP_IDS = [...INK_STAMP_IDS, ...LUXE_STAMP_IDS] as const
 export type StampId = (typeof STAMP_IDS)[number]
 
-export const MAX_FREE_STAMPS = 3
 export const MAX_STAMPS = 24
 
-const INK_SET: ReadonlySet<string> = new Set<string>(INK_STAMP_IDS)
 const LUXE_SET: ReadonlySet<string> = new Set<string>(LUXE_STAMP_IDS)
 const STAMP_SET: ReadonlySet<string> = new Set<string>(STAMP_IDS)
 
 export function isStampId(value: unknown): value is StampId {
   return typeof value === 'string' && STAMP_SET.has(value)
-}
-
-export function isInkStamp(value: unknown): boolean {
-  return typeof value === 'string' && INK_SET.has(value)
 }
 
 export function isLuxeStamp(value: unknown): boolean {

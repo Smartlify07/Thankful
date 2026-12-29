@@ -21,10 +21,7 @@ export type InkStampId = (typeof INK_STAMP_IDS)[number]
 export type LuxeStampId = (typeof LUXE_STAMP_IDS)[number]
 export type StampId = (typeof STAMP_IDS)[number]
 
-/** Free ink stamps allowed on one sheet. */
-export const MAX_FREE_STAMPS = 3
-
-/** Practical cap on all stamps placed on one sheet (paid included). */
+/** Practical cap on all stamps placed on one sheet. */
 export const MAX_STAMPS = 24
 
 export const STAMP_LABELS: Record<StampId, string> = {
@@ -41,13 +38,8 @@ export const STAMP_LABELS: Record<StampId, string> = {
   'critter-postage': 'Critter postage',
 }
 
-const INK_SET: ReadonlySet<string> = new Set<string>(INK_STAMP_IDS)
 const LUXE_SET: ReadonlySet<string> = new Set<string>(LUXE_STAMP_IDS)
 const STAMP_SET: ReadonlySet<string> = new Set<string>(STAMP_IDS)
-
-export function isInkStamp(value: unknown): value is InkStampId {
-  return typeof value === 'string' && INK_SET.has(value)
-}
 
 export function isLuxeStamp(value: unknown): value is LuxeStampId {
   return typeof value === 'string' && LUXE_SET.has(value)

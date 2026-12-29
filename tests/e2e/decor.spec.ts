@@ -48,7 +48,7 @@ async function cleanUpNote(page: Page, name: string): Promise<void> {
   await page.waitForTimeout(800)
 }
 
-test('free ink stamps: three max, tap to remove, and the recipient sees them', async ({
+test('ink stamps: place, tap to remove, and the recipient sees them', async ({
   page,
   browser,
 }) => {
@@ -64,31 +64,18 @@ test('free ink stamps: three max, tap to remove, and the recipient sees them', a
       name: /Heart stamp — drag to move, tap to remove/,
     }),
   ).toBeVisible()
-  await expect(page.getByText(/Ink stamps · free, 1\/3 used/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Star ink stamp' }).click()
   await page.getByRole('button', { name: 'Flower ink stamp' }).click()
 
   const seal = page.getByRole('button', { name: 'Seal & send', exact: true })
   await expect(seal).toBeEnabled()
-  await expect(
-    page.getByRole('button', { name: 'Heart ink stamp' }),
-  ).toBeDisabled()
-  await expect(
-    page.getByRole('button', { name: 'Bolt ink stamp' }),
-  ).toBeDisabled()
 
-  // Tapping a placed stamp removes it and frees the slot again.
+  // Tapping a placed stamp removes it.
   await page.keyboard.press('Escape')
   await page
     .getByRole('button', { name: /Star stamp — drag to move, tap to remove/ })
     .click()
-  await page.getByRole('button', { name: 'Insert stamp' }).click()
-  await expect(page.getByText(/Ink stamps · free, 2\/3 used/)).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Bolt ink stamp' }),
-  ).toBeEnabled()
-  await page.keyboard.press('Escape')
 
   await seal.click()
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
@@ -178,7 +165,7 @@ test('two-finger pinch resizes a placed photo proportionally', async ({
   expect(errors).toEqual([])
 })
 
-test('pictures and paid stamps share one ₦1,200 payment and lift aside to read', async ({
+test('pictures and wax stamps seal together and lift aside to read', async ({
   page,
   browser,
 }) => {
@@ -186,26 +173,12 @@ test('pictures and paid stamps share one ₦1,200 payment and lift aside to read
   const name = `Collage fan ${stamp()}`
   await writeNote(page, name)
 
-  // Paid wax stamp: ₦200 on its own.
+  // A wax stamp lands on the sheet with no price attached.
   await page.getByRole('button', { name: 'Insert stamp' }).click()
-  await page.getByRole('button', { name: 'Heart wax seal, paid stamp' }).click()
+  await page.getByRole('button', { name: 'Heart wax seal stamp' }).click()
   await expect(
     page.getByRole('button', { name: /Heart wax seal stamp — drag/ }),
   ).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Seal & send · ₦200' }),
-  ).toBeVisible()
-
-  // Remove it: the price goes back to free.
-  await page.keyboard.press('Escape')
-  await page
-    .getByRole('button', { name: /Heart wax seal stamp — drag/ })
-    .click()
-  await expect(
-    page.getByRole('button', { name: 'Seal & send', exact: true }),
-  ).toBeVisible()
-  await page.getByRole('button', { name: 'Insert stamp' }).click()
-  await page.getByRole('button', { name: 'Heart wax seal, paid stamp' }).click()
   await page.keyboard.press('Escape')
 
   // Two photos, then bring the first one in front and remove the second.
@@ -219,9 +192,6 @@ test('pictures and paid stamps share one ₦1,200 payment and lift aside to read
   await expect(page.getByRole('group', { name: /^Photo 1/ })).toBeVisible({
     timeout: 10_000,
   })
-  await expect(
-    page.getByRole('button', { name: 'Seal & send · ₦700' }),
-  ).toBeVisible()
 
   // Drag the photo a little, then resize it with the corner handle.
   const photo = page.getByRole('group', { name: /^Photo 1/ })
@@ -279,28 +249,11 @@ test('pictures and paid stamps share one ₦1,200 payment and lift aside to read
   await page.getByRole('button', { name: 'Remove photo' }).click()
   await expect(page.getByRole('group', { name: /^Photo 1/ })).toHaveCount(1)
 
-  // Birthday box ₦500 + paid stamp ₦200 + photos ₦500 = one ₦1,200 payment.
+  // Birthday box, wax stamp and photo seal together in one free step.
   await page.getByRole('button', { name: /^Birthday box/ }).click()
-  const seal = page.getByRole('button', { name: 'Seal & send · ₦1,200' })
+  const seal = page.getByRole('button', { name: 'Seal & send' })
   await expect(seal).toBeEnabled()
   await seal.click()
-
-  const sheet = page.getByRole('dialog', {
-    name: 'Pay ₦1,200 to seal this note',
-  })
-  await expect(
-    sheet.getByRole('list', { name: 'What you are paying for' }),
-  ).toContainText('Birthday box')
-  await expect(
-    sheet.getByRole('list', { name: 'What you are paying for' }),
-  ).toContainText('Wax & foil stamps')
-  await expect(
-    sheet.getByRole('list', { name: 'What you are paying for' }),
-  ).toContainText('Photos (1)')
-  await sheet
-    .getByLabel('Email for your receipt')
-    .fill(`collage-${stamp()}@example.com`)
-  await sheet.getByRole('button', { name: 'Continue to payment' }).click()
 
   const dialog = page.getByRole('dialog', { name: `Sealed for ${name}` })
   await expect(dialog).toBeVisible({ timeout: 20_000 })

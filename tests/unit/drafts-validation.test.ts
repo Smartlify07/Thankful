@@ -231,7 +231,7 @@ describe('stamps, photos and photo bytes in drafts', () => {
     aspect: 1.5,
   })
 
-  it('keeps valid art and drops overflow ink stamps, junk and bad photo bytes', () => {
+  it('keeps valid art and drops duplicates, junk and bad photo bytes', () => {
     const draft = normalizeDraft({
       design: {
         sheet: 'taped',
@@ -261,6 +261,7 @@ describe('stamps, photos and photo bytes in drafts', () => {
       uuid(1),
       uuid(2),
       uuid(3),
+      uuid(4),
       uuid(5),
     ])
     expect(draft.design.photos?.map((p) => p.id)).toEqual([

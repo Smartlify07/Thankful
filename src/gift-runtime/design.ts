@@ -9,7 +9,7 @@ import type {
 } from './types'
 import { giftOccasionKit, isGiftOccasionId } from './occasions'
 import { isGiftPhotoDataUrl, MAX_PHOTOS } from './photos'
-import { MAX_FREE_STAMPS, MAX_STAMPS, isInkStamp, isStampId } from './stamps'
+import { MAX_STAMPS, isStampId } from './stamps'
 import {
   DEFAULT_SHEET,
   DEFAULT_STICKERS,
@@ -54,16 +54,11 @@ function resolveStamps(value: unknown): StampPlacement[] {
   if (!Array.isArray(value)) return []
   const stamps: StampPlacement[] = []
   const seen = new Set<string>()
-  let inkCount = 0
   for (const item of value) {
     if (stamps.length >= MAX_STAMPS) break
     if (!isRecord(item) || !isStampId(item.stamp)) continue
     const id = cleanId(item.id)
     if (!id || seen.has(id)) continue
-    if (isInkStamp(item.stamp)) {
-      if (inkCount >= MAX_FREE_STAMPS) continue
-      inkCount += 1
-    }
     seen.add(id)
     stamps.push({
       id,

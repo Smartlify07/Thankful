@@ -14,7 +14,9 @@ function first(value: string | null): string | null {
 function isAllowedHost(host: string): boolean {
   if (LOCAL_HOSTS.includes(host) || host.endsWith('.vercel.app')) return true
   try {
-    return process.env.APP_URL ? new URL(process.env.APP_URL).host === host : false
+    return process.env.APP_URL
+      ? new URL(process.env.APP_URL).host === host
+      : false
   } catch {
     return false
   }
@@ -22,8 +24,8 @@ function isAllowedHost(host: string): boolean {
 
 /**
  * Public origin of the current request: proxy headers first, then the
- * request URL, then the fallback. Unknown hosts are never trusted so a
- * payment can only be sent back to a Thankful origin.
+ * request URL, then the fallback. Unknown hosts are never trusted so links
+ * (such as magic-link sign-in) only point at a Thankful origin.
  */
 export function resolveAppOrigin(
   input: { headers: Headers; url: string },

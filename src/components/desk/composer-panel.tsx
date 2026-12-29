@@ -25,7 +25,6 @@ export function ComposerPanel({
   canToss,
   isSending,
   sendError,
-  priceLabel = null,
   onSend,
   onTossed,
   options,
@@ -35,11 +34,7 @@ export function ComposerPanel({
 
   return (
     <section aria-label="Write your thank-you note">
-      <InsertRail
-        decor={decor}
-        disabled={isSending || crumple.tossing}
-        priceLabel={priceLabel}
-      />
+      <InsertRail decor={decor} disabled={isSending || crumple.tossing} />
       <div
         ref={crumple.paperRef}
         className={
@@ -72,7 +67,6 @@ export function ComposerPanel({
         isSending={isSending}
         tossing={crumple.tossing}
         sendError={sendError}
-        priceLabel={priceLabel}
         onSend={onSend}
         onToss={() => crumple.startToss(canToss, isSending)}
       />

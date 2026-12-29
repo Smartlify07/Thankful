@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { GIFT_TOKEN_LENGTH, isGiftTokenFormat } from './gift-token'
-import { ORDER_REFERENCE_PATTERN, occasionSchema } from './occasions'
+import { occasionSchema } from './occasions'
 import { OWNER_KEY_LENGTH, isOwnerKeyFormat } from './owner-key'
 import { MAX_PHOTO_DATA_URL, MAX_PHOTOS, isPhotoDataUrl } from './photos'
-import { MAX_FREE_STAMPS, MAX_STAMPS, STAMP_IDS, isInkStamp } from './stamps'
+import { MAX_STAMPS, STAMP_IDS } from './stamps'
 
 export const SHEET_STYLES = ['classic', 'ruled', 'taped'] as const
 export const STICKER_IDS = [
@@ -30,7 +30,7 @@ export const MAX_SENDER_NAME = 60
 export const MAX_BODY = 2000
 export const MAX_STICKERS = 24
 export const MAX_USER_AGENT = 200
-export const MAX_CHECKOUT_EMAIL = 254
+export const MAX_EMAIL = 254
 export const MAX_PHOTOS_PER_NOTE = MAX_PHOTOS
 export const MAX_STAMPS_PER_NOTE = MAX_STAMPS
 
@@ -66,7 +66,7 @@ export const photoUploadSchema = z.object({
     .refine(isPhotoDataUrl, 'Photos must be JPEG, PNG or WebP images.'),
 })
 
-/** `occasion` is absent on classic notes; its presence makes a note premium. */
+/** `occasion` is absent on classic notes; its presence picks an occasion box. */
 export const giftDesignSchema = z
   .object({
     sheet: sheetStyleSchema.default('classic'),
@@ -77,14 +77,6 @@ export const giftDesignSchema = z
   })
   .superRefine((design, ctx) => {
     const stamps = design.stamps ?? []
-    const inkCount = stamps.filter((item) => isInkStamp(item.stamp)).length
-    if (inkCount > MAX_FREE_STAMPS) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['stamps'],
-        message: `Use up to ${MAX_FREE_STAMPS} free stamps on one note.`,
-      })
-    }
     if (new Set(stamps.map((item) => item.id)).size !== stamps.length) {
       ctx.addIssue({
         code: 'custom',
@@ -144,10 +136,8 @@ export const createMessageInputSchema = z
     design: giftDesignSchema.prefault({}),
     /** Processed photo bytes, matched one-to-one with `design.photos`. */
     photos: z.array(photoUploadSchema).max(MAX_PHOTOS).prefault([]),
-    /** When set, the box stays shut until this time. Premium. */
+    /** When set, the box stays shut until this time. */
     opensAt: z.iso.datetime().optional(),
-    /** The paid, unused order that pays for a premium note. */
-    orderReference: z.string().regex(ORDER_REFERENCE_PATTERN).optional(),
   })
   .superRefine((data, ctx) => {
     const layoutIds = (data.design.photos ?? []).map((photo) => photo.id).sort()
@@ -221,11 +211,7 @@ export const deleteMyMessageInputSchema = z.object({
  * secret and `ownerKey` is the device whose notes should follow the account.
  */
 export const magicLinkRequestInputSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.email().max(MAX_CHECKOUT_EMAIL)),
+  email: z.string().trim().toLowerCase().pipe(z.email().max(MAX_EMAIL)),
   pendingSecret: ownerKeySchema,
   ownerKey: ownerKeySchema,
 })
@@ -240,19 +226,6 @@ export const magicLinkVerifyInputSchema = z.object({
 export const magicLinkPollInputSchema = z.object({
   pendingSecret: ownerKeySchema,
   ownerKey: ownerKeySchema.optional(),
-})
-
-/** Starts a payment for whatever paid extras the note carries. */
-export const startCheckoutInputSchema = z.object({
-  ownerKey: ownerKeySchema,
-  email: z.email().max(MAX_CHECKOUT_EMAIL),
-  design: giftDesignSchema.prefault({}),
-  opensAt: z.iso.datetime().optional(),
-})
-
-/** Asks what happened to a payment that was started earlier. */
-export const confirmOrderInputSchema = z.object({
-  reference: z.string().regex(ORDER_REFERENCE_PATTERN),
 })
 
 export type SheetStyle = (typeof SHEET_STYLES)[number]
@@ -282,9 +255,7 @@ const FIELD_LABELS: Record<string, string> = {
   photos: 'Photos',
   stamps: 'Stamps',
   opensAt: 'Opening time',
-  orderReference: 'Payment',
   email: 'Email',
-  reference: 'Payment',
   token: 'Link',
   id: 'Note',
   meta: 'Open details',

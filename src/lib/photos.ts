@@ -1,4 +1,4 @@
-/** Up to this many pictures can sit on one note (₦500 once for the note). */
+/** Up to this many pictures can sit on one note. */
 export const MAX_PHOTOS = 3
 
 /** Largest processed photo data URL we accept or store (about 450 KB of bytes). */

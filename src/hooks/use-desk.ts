@@ -1,17 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { writeActiveDraft } from '@/lib/active-draft'
-import { browserStorage } from '@/lib/checkout-state'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { ShelfMessage } from '@/lib/contracts'
 import type { Draft } from '@/lib/draft-schema'
-import { cloneDraft } from '@/lib/draft-schema'
 import { lockTimeProblem } from '@/lib/lock-time'
-import { formatNaira, getOccasion, quoteNote } from '@/lib/occasions'
 import { draftHasContent, useComposer } from './use-composer'
 import { useDrafts } from './use-drafts'
 import { useOwnerKey } from './use-owner-key'
 import { usePendingToss } from './use-pending-toss'
-import { SEAL_READY_NOTICE, usePremiumCheckout } from './use-premium-checkout'
-import type { PaidOrder } from './use-premium-checkout'
 import { useSendNote } from './use-send-note'
 import { useSheetDecor } from './use-sheet-decor'
 import { useShelf } from './use-shelf'
@@ -22,41 +16,8 @@ export type ShelfEntry =
   | { kind: 'draft'; key: string; date: string; draft: Draft }
   | { kind: 'note'; key: string; date: string; message: ShelfMessage }
 
-export type CheckoutItem = { label: string; amount: string }
-
 function displayName(draft: Draft): string {
   return draft.recipientName.trim() || 'a no-name'
-}
-
-function quoteLines(draft: Draft): {
-  items: CheckoutItem[]
-  totalNaira: number
-} {
-  const quote = quoteNote({
-    design: draft.design,
-    opensAt: draft.opensAt ?? null,
-  })
-  const occasionLabel = getOccasion(draft.design.occasion)?.label ?? 'occasion'
-  const items: CheckoutItem[] = []
-  if (quote.boxNaira > 0) {
-    items.push({
-      label: draft.design.occasion ? `${occasionLabel} box` : 'Time lock',
-      amount: formatNaira(quote.boxNaira),
-    })
-  }
-  if (quote.stampsNaira > 0) {
-    items.push({
-      label: 'Wax & foil stamps',
-      amount: formatNaira(quote.stampsNaira),
-    })
-  }
-  if (quote.photosNaira > 0) {
-    items.push({
-      label: `Photos (${draft.design.photos?.length ?? 0})`,
-      amount: formatNaira(quote.photosNaira),
-    })
-  }
-  return { items, totalNaira: quote.totalNaira }
 }
 
 /** Desk state: composer + drafts, sent shelf, send flow, toss/undo, share. */
@@ -66,7 +27,7 @@ export function useDesk() {
   const composer = useComposer(drafts)
   const shelf = useShelf(ownerKey)
   const toss = usePendingToss()
-  const [paidOrder, setPaidOrder] = useState<PaidOrder | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const decor = useSheetDecor({
     draft: composer.draft,
     updateDesign: composer.updateDesign,
@@ -84,52 +45,19 @@ export function useDesk() {
     resetSheet,
     onRemoveDraft: removeDraft,
   })
-  const checkout = usePremiumCheckout({ ownerKey, onPaid: setPaidOrder })
-  const { sealWithOrder } = send
-  const { notify } = checkout
 
-  // A paid seal is used as soon as the draft it was started for is on the desk.
-  useEffect(() => {
-    if (!paidOrder || !drafts.ready || !composer.hydrated || !ownerKey) return
-    setPaidOrder(null)
-    if (!sealWithOrder(paidOrder.reference, paidOrder.draftId)) {
-      notify(SEAL_READY_NOTICE)
-    }
-  }, [
-    paidOrder,
-    drafts.ready,
-    composer.hydrated,
-    ownerKey,
-    sealWithOrder,
-    notify,
-  ])
-
-  // Seal & send: notes with paid extras ask for the total first, and the
-  // draft is saved to IndexedDB before the browser leaves for Paystack.
-  const handleSend = useCallback(async () => {
+  // Seal & send: validate the lock time, then send the sheet.
+  const handleSend = useCallback(() => {
     const snapshot = draftRef.current
     if (!snapshot.recipientName.trim() || !snapshot.body.trim()) return
     const lockProblem = lockTimeProblem(snapshot.opensAt)
     if (lockProblem) {
-      notify(lockProblem)
+      setNotice(lockProblem)
       return
     }
-    const quote = quoteNote({
-      design: snapshot.design,
-      opensAt: snapshot.opensAt ?? null,
-    })
-    if (quote.totalKobo <= 0) {
-      send.seal()
-      return
-    }
-    writeActiveDraft(browserStorage(), snapshot)
-    await saveDraft(snapshot)
-    const bill = cloneDraft(snapshot)
-    checkout.requestPayment(snapshot.id, {
-      design: bill.design,
-      ...(bill.opensAt ? { opensAt: bill.opensAt } : {}),
-    })
-  }, [saveDraft, checkout.requestPayment, send, notify])
+    setNotice(null)
+    send.seal()
+  }, [send])
 
   const handleSheetTossed = useCallback(() => {
     const tossed = draftRef.current
@@ -234,8 +162,6 @@ export function useDesk() {
     Boolean(composer.draft.recipientName.trim()) &&
     Boolean(composer.draft.body.trim())
 
-  const lines = quoteLines(composer.draft)
-
   return {
     draft: composer.draft,
     updateField: composer.update,
@@ -247,14 +173,9 @@ export function useDesk() {
     decor,
     canSend,
     canToss: draftHasContent(composer.draft),
-    priceLabel: lines.totalNaira > 0 ? formatNaira(lines.totalNaira) : null,
-    checkoutItems: lines.items,
-    checkoutTotal: formatNaira(lines.totalNaira),
-    isSending: send.isSending || checkout.starting,
+    isSending: send.isSending,
     sendError: send.sendError,
-    send: () => {
-      void handleSend()
-    },
+    send: handleSend,
     handleSheetTossed,
     shelfEntries,
     shelfReady: drafts.ready && (!ownerKey || !shelf.isLoading),
@@ -265,19 +186,7 @@ export function useDesk() {
     tossNote,
     shareNote: send.shareNote,
     closeShare: send.closeShare,
-    notice:
-      checkout.notice ??
-      (checkout.resuming ? 'Confirming your payment…' : null),
-    clearNotice: checkout.clearNotice,
-    checkoutOpen: checkout.sheetOpen,
-    checkoutEmail: checkout.email,
-    setCheckoutEmail: checkout.setEmail,
-    pay: checkout.pay,
-    closeCheckout: checkout.closeSheet,
-    checkoutBusy: checkout.starting,
-    checkoutError: checkout.error,
-    occasionLabel:
-      getOccasion(composer.draft.design.occasion)?.label ?? 'occasion',
+    notice,
     pending: toss.pending,
     undo: toss.undo,
     dismissUndo: toss.commitPending,

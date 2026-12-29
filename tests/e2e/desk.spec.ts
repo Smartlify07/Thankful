@@ -131,7 +131,7 @@ test('reload paints the note from the local snapshot even without IndexedDB', as
     timeout: 10_000,
   })
 
-  // Returning from Paystack reloads the page; IndexedDB may still be opening.
+  // A reload may catch IndexedDB before it has opened.
   await page.addInitScript(() => {
     try {
       Object.defineProperty(window, 'indexedDB', {

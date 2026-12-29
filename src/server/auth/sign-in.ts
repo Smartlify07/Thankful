@@ -14,7 +14,6 @@ import {
   findOrCreateAccountByEmail,
   findPendingMagicLink,
   insertMagicLink,
-  listOrderDeviceHashesByEmail,
   upsertAccountDevice,
 } from '@/server/repositories/accounts'
 import type { Db } from '@/server/repositories/accounts'
@@ -82,18 +81,14 @@ export async function requestSignIn(input: {
 
 /**
  * Adopts the device keys that should belong to this account: the one that
- * asked for the link, the one opening it, and any device behind a paid order
- * with the same verified email.
+ * asked for the link and the one opening it.
  */
 async function adoptOwnerKeys(
   db: Db,
-  account: { id: string; email: string },
+  account: { id: string },
   ...hashes: Array<string | undefined>
 ): Promise<void> {
   const all = new Set(hashes.filter((hash): hash is string => Boolean(hash)))
-  for (const hash of await listOrderDeviceHashesByEmail(db, account.email)) {
-    all.add(hash)
-  }
   for (const hash of all) {
     await upsertAccountDevice(db, account.id, hash)
   }

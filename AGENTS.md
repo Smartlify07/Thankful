@@ -8,11 +8,10 @@ Done when a visitor with no account can write a note on paper, seal and send it,
 
 ## Non-negotiables
 
-- **No forms.** Writing happens directly on the paper sheet. No labelled input boxes, no multi-step wizards. (One exception: the payment sheet takes an email because Paystack requires one.)
+- **No forms.** Writing happens directly on the paper sheet. No labelled input boxes, no multi-step wizards.
 - **Two delivery formats, one gift runtime.** `/g/$token` and the downloaded `.html` render the identical scene from `src/gift-runtime/`.
 - **No account to send.** The shelf is owned by a device secret (32 random bytes in `localStorage`); the server stores only its hash.
-- **Only the sender pays.** Occasion boxes and time locks cost ₦500 per note (`PREMIUM_PRICE_NAIRA`), the wax & foil stamp set ₦200 (`PAID_STAMP_PRICE_NAIRA`), and up to 3 pictures ₦500 (`PHOTO_PRICE_NAIRA`). Paid extras add up to one total on one order; the recipient never sees a price. The server refuses a note with paid extras without a verified, unused order that covers the total for the same device key (`sealPremiumNote`).
-- **`PAYSTACK_MOCK=1` is for local runs and e2e only.** Never set it on a real deployment: every payment would count as paid.
+- **Everything is free.** Occasion boxes, time locks, wax & foil stamps and up to 3 pictures cost nothing, need no checkout and no email. There is no payment provider in the app.
 - **Landing page is out of scope** until the app and gift experience are finished.
 - **Never push** to GitHub or deploy to production without explicit founder approval.
 
@@ -27,17 +26,17 @@ Done when a visitor with no account can write a note on paper, seal and send it,
 
 ## Commands
 
-| Task | Command |
-|---|---|
-| Dev server (port **4310**, strict) | `doppler run -- pnpm dev` |
-| Build | `pnpm build` |
-| Typecheck | `pnpm typecheck` |
-| Lint | `pnpm lint` |
-| Format | `pnpm format` |
-| Unit tests | `pnpm test` |
-| E2E tests | `pnpm test:e2e` — builds, serves the production output on :4311 via `scripts/e2e-server.mjs`, runs Chromium (desktop 1440 + Pixel 7) |
-| Generate migration | `pnpm db:generate` |
-| Apply migration | `pnpm db:migrate` |
+| Task                               | Command                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Dev server (port **4310**, strict) | `doppler run -- pnpm dev`                                                                                                            |
+| Build                              | `pnpm build`                                                                                                                         |
+| Typecheck                          | `pnpm typecheck`                                                                                                                     |
+| Lint                               | `pnpm lint`                                                                                                                          |
+| Format                             | `pnpm format`                                                                                                                        |
+| Unit tests                         | `pnpm test`                                                                                                                          |
+| E2E tests                          | `pnpm test:e2e` — builds, serves the production output on :4311 via `scripts/e2e-server.mjs`, runs Chromium (desktop 1440 + Pixel 7) |
+| Generate migration                 | `pnpm db:generate`                                                                                                                   |
+| Apply migration                    | `pnpm db:migrate`                                                                                                                    |
 
 Port 3000/3001 are used by other local apps — always use 4310 for Thankful.
 
@@ -56,4 +55,4 @@ Port 3000/3001 are used by other local apps — always use 4310 for Thankful.
 
 ## Plan
 
-`../REBUILD-PLAN.md` holds the full batch plan, lanes and checkpoints. `docs/runbooks/paystack-go-live.md` is the go-live checklist for paid occasion boxes (env, deploy, real ₦500 smoke test, rollback).
+`../REBUILD-PLAN.md` holds the full batch plan, lanes and checkpoints.

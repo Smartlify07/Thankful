@@ -81,17 +81,15 @@ export {
 } from './types'
 export {
   GIFT_OCCASION_IDS,
-  PREMIUM_CONFETTI_COUNT,
+  OCCASION_CONFETTI_COUNT,
   giftOccasionKit,
   isGiftOccasionId,
 } from './occasions'
 export {
   INK_STAMP_IDS,
   LUXE_STAMP_IDS,
-  MAX_FREE_STAMPS,
   MAX_STAMPS,
   STAMP_IDS,
-  isInkStamp,
   isLuxeStamp,
   isStampId,
   renderStampSvg,

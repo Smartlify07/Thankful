@@ -8,13 +8,11 @@ import {
 } from '@/lib/contracts'
 import type { GiftView, ShelfMessage } from '@/lib/contracts'
 import { generateGiftToken } from '@/lib/gift-token'
-import { formatNaira, quoteNote } from '@/lib/occasions'
+import { lockTimeProblem } from '@/lib/lock-time'
 import { hashOwnerKey } from '@/lib/owner-key'
 import { ownerHashesForRequest } from '@/server/auth/session'
 import { getDb } from '@/server/db'
 import { toGiftView, toShelfMessage } from '@/server/mappers/messages'
-import { sealPremiumNote } from '@/server/premium-seal'
-import { PremiumRequiredError } from '@/server/premium'
 import {
   isRateLimited,
   rateLimitWindowStart,
@@ -41,35 +39,9 @@ export const createMessage = createServerFn({ method: 'POST' })
     )
     if (isRateLimited(recentCount)) throw new RateLimitError()
 
+    const lockProblem = lockTimeProblem(data.opensAt ?? null)
+    if (lockProblem) throw new Error(lockProblem)
     const token = generateGiftToken()
-    const quote = quoteNote({
-      design: data.design,
-      opensAt: data.opensAt ?? null,
-    })
-    if (quote.totalKobo > 0) {
-      if (!data.orderReference) {
-        throw new PremiumRequiredError(
-          `That note needs a ${formatNaira(quote.totalNaira)} payment first.`,
-        )
-      }
-      const sealed = await sealPremiumNote(
-        db,
-        {
-          token,
-          recipientName: data.recipientName,
-          senderName: data.senderName,
-          body: data.body,
-          design: data.design,
-          photos: data.photos,
-          ownerKeyHash,
-          opensAt: data.opensAt ? new Date(data.opensAt) : null,
-          orderReference: data.orderReference,
-        },
-        ownerKeyHash,
-      )
-      return { id: sealed.id, token: sealed.token, path: `/g/${sealed.token}` }
-    }
-
     const row = await insertMessage(db, {
       token,
       recipientName: data.recipientName,
@@ -78,6 +50,7 @@ export const createMessage = createServerFn({ method: 'POST' })
       design: data.design,
       photos: data.photos,
       ownerKeyHash,
+      opensAt: data.opensAt ? new Date(data.opensAt) : null,
     })
     return { id: row.id, token: row.token, path: `/g/${row.token}` }
   })

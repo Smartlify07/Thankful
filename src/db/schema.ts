@@ -33,7 +33,7 @@ export const messages = pgTable(
       mode: 'date',
     }),
     openCount: integer('open_count').notNull().default(0),
-    /** When set, the box stays shut until this time (a premium time lock). */
+    /** When set, the box stays shut until this time. */
     opensAt: timestamp('opens_at', { withTimezone: true, mode: 'date' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
@@ -44,33 +44,6 @@ export const messages = pgTable(
       table.createdAt,
     ),
   ],
-)
-
-/**
- * One ₦500 payment for one premium seal. `pending` until Paystack confirms
- * it, then `paid` until the note that used it is sealed (`consumed`).
- */
-export const orders = pgTable(
-  'orders',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    reference: text('reference').notNull().unique(),
-    ownerKeyHash: text('owner_key_hash').notNull(),
-    status: text('status').notNull(),
-    amountKobo: integer('amount_kobo').notNull(),
-    currency: text('currency').notNull(),
-    provider: text('provider').notNull(),
-    email: text('email').notNull(),
-    messageId: uuid('message_id').references(() => messages.id, {
-      onDelete: 'set null',
-    }),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
-      .notNull()
-      .defaultNow(),
-    paidAt: timestamp('paid_at', { withTimezone: true, mode: 'date' }),
-    consumedAt: timestamp('consumed_at', { withTimezone: true, mode: 'date' }),
-  },
-  (table) => [index('orders_owner_key_hash_idx').on(table.ownerKeyHash)],
 )
 
 export const messageEvents = pgTable(
@@ -119,8 +92,10 @@ export const sessions = pgTable(
     })
       .notNull()
       .defaultNow(),
-    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' })
-      .notNull(),
+    expiresAt: timestamp('expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
   },
   (table) => [index('sessions_account_id_idx').on(table.accountId)],
 )
@@ -144,8 +119,10 @@ export const magicLinks = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
-    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' })
-      .notNull(),
+    expiresAt: timestamp('expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
     usedAt: timestamp('used_at', { withTimezone: true, mode: 'date' }),
     confirmedAt: timestamp('confirmed_at', {
       withTimezone: true,
@@ -184,8 +161,6 @@ export type Message = typeof messages.$inferSelect
 export type NewMessage = typeof messages.$inferInsert
 export type MessageEvent = typeof messageEvents.$inferSelect
 export type NewMessageEvent = typeof messageEvents.$inferInsert
-export type Order = typeof orders.$inferSelect
-export type NewOrder = typeof orders.$inferInsert
 export type Account = typeof accounts.$inferSelect
 export type Session = typeof sessions.$inferSelect
 export type MagicLink = typeof magicLinks.$inferSelect
