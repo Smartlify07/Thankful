@@ -129,6 +129,8 @@ Four kits recolour the gift box through CSS variables on the scene root (`data-o
 
 ## Decision log (append-only)
 
+- **2027-01-01 · 3D gift box framing** — The Three.js mount now extends 3.4× wide by 3.7× tall, with camera zoom compensating for the larger mount and a viewport-fit zoom that keeps the hop and flying lid inside both the canvas and the viewport. Regular viewports keep the same box size; the launch-film gift clip, final film and review stills were recaptured so the lid never clips.
+
 - **2026-12-29 · Payments removed — everything free** — No checkout, no prices, no Bachs/Paystack, no orders: occasion boxes, time locks, wax & foil stamps and photos all seal for free in one step. Stamps share a single cap of 24 per sheet (the 3-ink-stamp cap is gone). `orders` is dropped in migration `0005`; the dormant `payment_events` table from the unfinished Bachs migration was removed before it ever shipped.
 
 - **2026-12-20 · Magic link sign-in** — Optional shelf upgrade, never a gate: writing, sealing and reading still need no account. An account owns a set of device keys (`account_devices`) instead of notes being rewritten, so signing in is a union merge and signing out keeps the notes this device made. The emailed link can be opened anywhere (Gmail's in-app browser signs in there); the tab that asked holds a pending secret and polls to finish too. Sessions are 30-day sliding httpOnly cookies, links are single-use and hashed with a 15-minute life, and paid notes attach by verified email. Mail is Resend from `notes@smartlify.xyz`; dev and e2e use a file outbox (`MAIL_MOCK=1`). Deleting the account removes the email and sessions but leaves notes on their devices.
