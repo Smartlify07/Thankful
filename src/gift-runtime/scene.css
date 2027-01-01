@@ -431,10 +431,15 @@ button {
     visibility 0s linear 0.36s;
 }
 
-/* Three.js mount: twice the button so the box can hop without clipping. */
+/* Three.js mount: 3.4x wide and 3.7x tall so the hop and flying lid stay
+   inside the canvas; box3d.ts adjusts camera zoom to keep the box the same
+   on-screen size as the old 2x square mount. */
 .box3d {
   position: absolute;
-  inset: -50%;
+  top: -135%;
+  right: -120%;
+  bottom: -135%;
+  left: -120%;
   z-index: 2;
   display: block;
   pointer-events: none;

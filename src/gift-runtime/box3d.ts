@@ -33,6 +33,11 @@ interface GiftBox3dOptions {
 const BASE_X = 0.22
 const BASE_Y = -0.62
 const BASE_Z = -0.05
+/** The box was framed for a mount 2x its height; zoom compensates for growth. */
+const REFERENCE_MOUNT_RATIO = 2
+/** Furthest the hop + flying lid reach from the button centre, in box sizes. */
+const FLIGHT_REACH = { up: 1.7, down: 1, side: 1.42 }
+const VIEWPORT_MARGIN = 10
 const HOP_MS = 620
 const LID_DELAY_MS = 110
 const LID_MS = 760
@@ -193,13 +198,35 @@ export function initGiftBox3d(options: GiftBox3dOptions): GiftBox3d | null {
     raf = requestAnimationFrame(frame)
   }
 
+  /** Shrinks the view slightly when the flight would touch a viewport edge. */
+  function fitZoom(host: DOMRect, baseZoom: number): number {
+    if (host.width <= 0 || host.height <= 0) return baseZoom
+    const cx = host.left + host.width / 2
+    const cy = host.top + host.height / 2
+    const fit = Math.min(
+      (cx - VIEWPORT_MARGIN) / (FLIGHT_REACH.side * host.width),
+      (window.innerWidth - cx - VIEWPORT_MARGIN) /
+        (FLIGHT_REACH.side * host.width),
+      (cy - VIEWPORT_MARGIN) / (FLIGHT_REACH.up * host.height),
+      (window.innerHeight - cy - VIEWPORT_MARGIN) /
+        (FLIGHT_REACH.down * host.height),
+    )
+    return baseZoom * Math.min(1, Math.max(0.2, fit))
+  }
+
   function resize(): void {
     const rect = mount.getBoundingClientRect()
+    const host = mount.parentElement?.getBoundingClientRect() ?? null
     const width = Math.max(1, Math.round(rect.width))
     const height = Math.max(1, Math.round(rect.height))
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(width, height, false)
     camera.aspect = width / height
+    const baseZoom =
+      host && host.height > 0
+        ? (REFERENCE_MOUNT_RATIO * host.height) / height
+        : 1
+    camera.zoom = host ? fitZoom(host, baseZoom) : baseZoom
     camera.updateProjectionMatrix()
     requestRender()
   }
@@ -216,6 +243,7 @@ export function initGiftBox3d(options: GiftBox3dOptions): GiftBox3d | null {
   const observer =
     typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
   observer?.observe(mount)
+  window.addEventListener('resize', resize)
   document.addEventListener('visibilitychange', onVisibility)
   resize()
 
@@ -252,6 +280,7 @@ export function initGiftBox3d(options: GiftBox3dOptions): GiftBox3d | null {
       if (raf) cancelAnimationFrame(raf)
       raf = 0
       observer?.disconnect()
+      window.removeEventListener('resize', resize)
       document.removeEventListener('visibilitychange', onVisibility)
       canvas.remove()
       renderer.dispose()
